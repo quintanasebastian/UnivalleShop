@@ -32,6 +32,9 @@ export class ProductSchema {
   @Prop({ default: true })
   estado!: boolean;
 
+  @Prop({ type: [String], default: [] })
+  restituciones!: string[];
+
   createdAt!: Date;
   updatedAt!: Date;
 }

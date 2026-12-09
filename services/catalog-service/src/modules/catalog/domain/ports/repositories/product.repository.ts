@@ -19,7 +19,7 @@ export interface ProductRepository {
   decrementStock(id: string, cantidad: number): Promise<Product | null>;
 
   /** Devuelve `cantidad` al stock. Devuelve null si el producto no existe. */
-  incrementStock(id: string, cantidad: number): Promise<Product | null>;
+  incrementStock(id: string, cantidad: number, referencia?: string): Promise<Product | null>;
 
   delete(id: string): Promise<void>;
 }

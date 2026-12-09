@@ -13,11 +13,11 @@ src/modules/orders/
 │   └── ports/
 │       ├── repositories/      # Contratos de persistencia
 │       ├── security/          # Contrato de lectura de sesión
-│       └── services/          # Contrato de stock con Catalog Service
+│       └── services/          # Contratos HTTP con Catálogo y Pagos
 ├── application/
 │   └── use-cases/             # Casos de uso del carrito y los pedidos
 ├── infrastructure/
-│   ├── adapters/              # Adaptadores MongoDB, sesión y cliente HTTP de catálogo
+│   ├── adapters/              # Adaptadores MongoDB, identidad y clientes HTTP de Catálogo y Pagos
 │   └── schemas/               # Esquemas Mongoose
 └── presentation/
     ├── controllers/           # Controladores HTTP
@@ -32,7 +32,7 @@ src/modules/orders/
 
 ## Sesión
 
-El servicio lee la misma cookie HttpOnly que usa Users Service (`univalleshop_sesion`) y valida su firma HMAC-SHA256 con `SESSION_SECRET` (valor por defecto compartido: `univalleshop-dev-session-secret`). No consulta Users Service en cada petición. Las rutas responden `401` si no hay sesión válida.
+El Gateway valida la cookie de sesión con Usuarios y reenvía el identificador en `x-usuario-id`. Pedidos comprueba el token interno y limita las consultas y cambios al titular.
 
 ## Variables de entorno
 
@@ -40,9 +40,10 @@ El servicio lee la misma cookie HttpOnly que usa Users Service (`univalleshop_se
 | ---------------------------- | ------------------------------------------------------- |
 | `PORT`                       | `3003`                                                  |
 | `MONGODB_URI`                | `mongodb://localhost:27019/univalle_shop_orders`        |
-| `SESSION_SECRET`             | `univalleshop-dev-session-secret`                       |
+| `INTERNAL_TOKEN`             | Token compartido de la red interna |
 | `CATALOG_SERVICE_URL`        | `http://localhost:3002` (en Docker: `http://catalog-service:3002`) |
 | `CATALOG_REQUEST_TIMEOUT_MS` | `5000`                                                  |
+| `PAYMENTS_SERVICE_URL`      | `http://localhost:3004` (en Docker: `http://payments-service:3004`) |
 
 ## Endpoints
 
@@ -56,6 +57,7 @@ El servicio lee la misma cookie HttpOnly que usa Users Service (`univalleshop_se
 | `POST`   | `/pedidos/checkout`         | Confirmar el carrito como pedido pendiente     |
 | `GET`    | `/pedidos/:id`              | Detalle de un pedido propio                    |
 | `PATCH`  | `/pedidos/:id/estado`       | Confirmar o cancelar un pedido pendiente       |
+| `POST`   | `/pedidos/:id/pago`         | Registrar el resultado de un pago de prueba |
 
 ### Ejemplo de producto en el carrito
 
@@ -79,16 +81,9 @@ El servicio lee la misma cookie HttpOnly que usa Users Service (`univalleshop_se
 - Transiciones permitidas: `pendiente → confirmado` y `pendiente → cancelado`.
 - Un usuario solo puede consultar o cambiar sus propios pedidos.
 
-## Integración futura con `payments-service`
+## Integración con `payments-service`
 
-Cuando exista el servicio de pagos, el flujo recomendado es:
-
-1. El checkout actual deja el pedido en `pendiente` con el stock ya reservado.
-2. Orders llama a `payments-service` (nuevo puerto de dominio, p. ej. `PaymentPort`) para crear/capturar el pago.
-3. Si el pago es aprobado, Orders cambia el estado a `pagado` (ampliar `ORDER_STATUSES` y `ALLOWED_TRANSITIONS`) y confirma la reserva.
-4. Si el pago falla o el pedido se cancela, Orders llama a `PATCH /products/:id/stock/restore` para cada ítem y pasa el pedido a `cancelado`.
-
-La compensación de stock ya implementada en `CheckoutUseCase` es el mismo patrón a reutilizar: reservar → confirmar o devolver.
+El titular puede registrar un resultado de prueba mediante `POST /pedidos/:id/pago` con `{ "resultado": "aprobado" }` o `"rechazado"`. El checkout reserva inventario y el pago usa el total del pedido calculado en Catálogo. Pedidos llama a Pagos por `PAYMENTS_SERVICE_URL`. El primer resultado registrado por pedido prevalece. Un rechazo devuelve stock con una referencia por pedido para evitar devoluciones duplicadas. El endpoint de cambio de estado aplica el mismo flujo a las transiciones desde pendiente.
 
 ## Desarrollo
 

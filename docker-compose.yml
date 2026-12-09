@@ -15,7 +15,7 @@ services:
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
-      timeout: 5s
+      timeout: 25s
       retries: 5
 
   users-service:
@@ -35,6 +35,13 @@ services:
     depends_on:
       users-mongodb:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/sesion').then(r => process.exit(r.status === 401 ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 15s
+      retries: 5
+      start_period: 90s
+
 
   catalog-mongodb:
     image: mongo:8.0
@@ -50,7 +57,7 @@ services:
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
-      timeout: 5s
+      timeout: 25s
       retries: 5
 
   catalog-service:
@@ -81,7 +88,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 90s
 
   orders-mongodb:
     image: mongo:8.0
@@ -97,7 +104,7 @@ services:
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
-      timeout: 5s
+      timeout: 25s
       retries: 5
 
   orders-service:
@@ -114,6 +121,7 @@ services:
       MONGODB_URI: mongodb://orders-mongodb:27017/univalle_shop_orders
       CATALOG_SERVICE_URL: http://catalog-service:3002
       CATALOG_REQUEST_TIMEOUT_MS: 5000
+      PAYMENTS_SERVICE_URL: http://payments-service:3004
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-univalleshop-dev-internal-token}
 
     depends_on:
@@ -121,6 +129,100 @@ services:
         condition: service_healthy
       catalog-service:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/pedidos').then(r => process.exit(r.status === 401 ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 15s
+      retries: 5
+      start_period: 90s
+
+
+  payments-mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    volumes:
+      - payments-mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 25s
+      retries: 5
+
+  payments-service:
+    build: ./services/payments-service
+    restart: unless-stopped
+    environment:
+      PORT: 3004
+      MONGODB_URI: mongodb://payments-mongodb:27017/univalle_shop_payments
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-univalleshop-dev-internal-token}
+    depends_on:
+      payments-mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3004/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 15s
+      retries: 5
+      start_period: 90s
+
+  search-mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    volumes:
+      - search-mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 25s
+      retries: 5
+
+  search-service:
+    build: ./services/search-service
+    restart: unless-stopped
+    environment:
+      PORT: 3005
+      MONGODB_URI: mongodb://search-mongodb:27017/univalle_shop_search
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-univalleshop-dev-internal-token}
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+    depends_on:
+      search-mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3005/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 15s
+      retries: 5
+      start_period: 90s
+
+  recommendations-mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    volumes:
+      - recommendations-mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 25s
+      retries: 5
+
+  recommendations-service:
+    build: ./services/recommendations-service
+    restart: unless-stopped
+    environment:
+      PORT: 3006
+      MONGODB_URI: mongodb://recommendations-mongodb:27017/univalle_shop_recommendations
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-univalleshop-dev-internal-token}
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+      ORDERS_SERVICE_URL: http://orders-service:3003
+    depends_on:
+      recommendations-mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3006/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 15s
+      retries: 5
+      start_period: 90s
 
   # Punto de entrada único: enruta /api/* y centraliza la seguridad.
   # Es el único contenedor de la aplicación con puerto publicado.
@@ -140,19 +242,36 @@ services:
       USERS_SERVICE_URL: http://users-service:3001
       CATALOG_SERVICE_URL: http://catalog-service:3002
       ORDERS_SERVICE_URL: http://orders-service:3003
+      SEARCH_SERVICE_URL: http://search-service:3005
+      RECOMMENDATIONS_SERVICE_URL: http://recommendations-service:3006
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-univalleshop-dev-internal-token}
       # Correos de los administradores de la tienda, separados por comas.
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
 
     depends_on:
       users-service:
-        condition: service_started
+        condition: service_healthy
       catalog-service:
         condition: service_healthy
       orders-service:
-        condition: service_started
+        condition: service_healthy
+      payments-service:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
+      recommendations-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 15s
+      retries: 5
+      start_period: 90s
 
 volumes:
   users-mongodb-data:
   catalog-mongodb-data:
   orders-mongodb-data:
+  payments-mongodb-data:
+  search-mongodb-data:
+  recommendations-mongodb-data:

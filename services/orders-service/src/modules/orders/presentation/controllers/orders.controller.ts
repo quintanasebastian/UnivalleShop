@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Inject,
   Param,
   Patch,
@@ -17,6 +18,8 @@ import { FindOrderByIdUseCase } from '../../application/use-cases/find-order-by-
 import { FindOrdersByUserUseCase } from '../../application/use-cases/find-orders-by-user.use-case.js';
 import { SESSION_READER } from '../../domain/ports/security/session-reader.port.js';
 import type { SessionReader } from '../../domain/ports/security/session-reader.port.js';
+import { ConfirmTestPaymentUseCase } from '../../application/use-cases/confirm-test-payment.use-case.js';
+import { ConfirmTestPaymentDto } from '../dto/confirm-test-payment.dto.js';
 import { ChangeOrderStatusDto } from '../dto/change-order-status.dto.js';
 import { mapDomainErrorToHttp } from '../http-error.mapper.js';
 
@@ -29,6 +32,7 @@ export class OrdersController {
     private readonly findOrdersByUserUseCase: FindOrdersByUserUseCase,
     private readonly findOrderByIdUseCase: FindOrderByIdUseCase,
     private readonly changeOrderStatusUseCase: ChangeOrderStatusUseCase,
+    private readonly confirmTestPayment: ConfirmTestPaymentUseCase,
   ) {}
 
   private requireUser(request: Request): string {
@@ -62,6 +66,16 @@ export class OrdersController {
         usuarioId: this.requireUser(request),
         id,
       });
+    } catch (error) {
+      mapDomainErrorToHttp(error);
+    }
+  }
+
+  @Post(':id/pago')
+  @HttpCode(200)
+  async pay(@Req() request: Request, @Param('id') id: string, @Body() dto: ConfirmTestPaymentDto) {
+    try {
+      return await this.confirmTestPayment.execute(this.requireUser(request), id, dto.resultado);
     } catch (error) {
       mapDomainErrorToHttp(error);
     }

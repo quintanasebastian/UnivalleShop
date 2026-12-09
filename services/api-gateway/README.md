@@ -32,7 +32,9 @@ src/modules/gateway/
 | `/api/usuarios/users/:id` | users-service | Dueño de la cuenta o administrador |
 | `GET /api/products...` | catalog-service | Usuarios con sesión |
 | `POST/PATCH/DELETE /api/products...` | catalog-service | Solo administradores |
-| `/api/pedidos/...` | orders-service | Usuarios con sesión |
+| `/api/pedidos/...` | orders-service | Usuarios con sesión; el servicio valida la propiedad del pedido |
+| `GET /api/busqueda` | search-service | Usuarios con sesión |
+| `GET /api/recomendaciones` | recommendations-service | Usuarios con sesión. El Gateway envía el ID del titular |
 
 Cualquier ruta que no esté en `route-table.ts` responde `404`. Por ejemplo,
 `PATCH /products/:id/stock` solo lo usa orders-service dentro de la red de Docker.
@@ -50,7 +52,7 @@ Cualquier ruta que no esté en `route-table.ts` responde `404`. Por ejemplo,
 | Variable | Descripción |
 |----------|-------------|
 | `PORT` | Puerto del gateway (8080) |
-| `USERS_SERVICE_URL`, `CATALOG_SERVICE_URL`, `ORDERS_SERVICE_URL` | Direcciones internas |
+| `USERS_SERVICE_URL`, `CATALOG_SERVICE_URL`, `ORDERS_SERVICE_URL`, `SEARCH_SERVICE_URL`, `RECOMMENDATIONS_SERVICE_URL` | Direcciones internas |
 | `INTERNAL_TOKEN` | Secreto compartido con los microservicios |
 | `ADMIN_EMAILS` | Correos de administradores, separados por comas |
 

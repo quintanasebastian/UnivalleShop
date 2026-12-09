@@ -661,3 +661,5 @@ body:has(.tienda-privada, .acceso) {
     grid-template-columns: 1fr;
   }
 }
+
+.tienda-producto-recomendado { object-fit: contain; flex-shrink: 0; }

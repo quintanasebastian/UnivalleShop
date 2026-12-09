@@ -2,7 +2,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { CartNotFoundError } from '../../domain/entities/cart.entity.js';
 import { Order } from '../../domain/entities/order.entity.js';
-import type { OrderItem } from '../../domain/entities/order-item.entity.js';
+import type { OrderItem, OrderItemData } from '../../domain/entities/order-item.entity.js';
+import { ProductStockError } from '../../domain/errors/catalog.errors.js';
 import { CART_REPOSITORY } from '../../domain/ports/repositories/cart.repository.js';
 import type { CartRepository } from '../../domain/ports/repositories/cart.repository.js';
 import { ORDER_REPOSITORY } from '../../domain/ports/repositories/order.repository.js';
@@ -32,18 +33,21 @@ export class CheckoutUseCase {
 
     const order = Order.fromCart(cart);
     const reserved: OrderItem[] = [];
+    const confirmedItems: OrderItemData[] = [];
     let savedOrder: Order | null = null;
 
     try {
       // 1. Reservar stock en Catalog Service (operación atómica allí).
       // Si un producto falla, se devuelve lo ya reservado en el catch.
       for (const item of order.items) {
-        await this.productStock.decreaseStock(item.productoId, item.cantidad);
+        const product = await this.productStock.decreaseStock(item.productoId, item.cantidad);
         reserved.push(item);
+        if (product.estado === false) throw new ProductStockError('El producto ya no está disponible.');
+        confirmedItems.push({ ...item.toData(), nombre: product.nombre, precioUnitario: product.precio });
       }
 
       // 2. Persistir el pedido en estado pendiente en nuestra propia BD.
-      savedOrder = await this.orderRepository.save(order);
+      savedOrder = await this.orderRepository.save(Order.create({ ...order.toJSON(), items: confirmedItems }));
 
       // 3. Cerrar el carrito solo cuando el pedido ya existe.
       await this.cartRepository.delete(cart.id);

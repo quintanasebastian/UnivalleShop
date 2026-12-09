@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ArrowRight, Headphones, Laptop, NotebookPen, UserRound } from 'lucide-react';
 
 const categorias = [
@@ -6,7 +7,17 @@ const categorias = [
   ['accesorios', 'Accesorios', 'Para acompañarte cada día', Headphones],
 ];
 
-export default function Inicio({ perfil }) {
+export default function Inicio({ perfil, obtenerRecomendaciones }) {
+  const [recomendaciones, setRecomendaciones] = useState([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    obtenerRecomendaciones(controller.signal)
+      .then((productos) => { if (!controller.signal.aborted) setRecomendaciones(productos); })
+      .catch(() => { if (!controller.signal.aborted) setRecomendaciones([]); });
+    return () => controller.abort();
+  }, [obtenerRecomendaciones]);
+
   return (
     <main className="tienda-portada">
       <div className="tienda-portada-texto">
@@ -50,6 +61,20 @@ export default function Inicio({ perfil }) {
             ))}
           </div>
         </section>
+        {recomendaciones.length > 0 && (
+          <section className="tienda-categorias" aria-labelledby="titulo-recomendaciones">
+            <h2 id="titulo-recomendaciones">Recomendados para ti</h2>
+            <div>
+              {recomendaciones.map((producto) => (
+                <a key={producto.id} href={`/catalogo?producto=${encodeURIComponent(producto.id)}`}>
+                  <img className="tienda-producto-recomendado" src={producto.imagen} alt="" width="44" height="44" loading="lazy" />
+                  <strong>{producto.nombre}</strong>
+                  <ArrowRight className="tienda-flecha" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       <div className="tienda-mascota">

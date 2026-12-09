@@ -20,6 +20,8 @@ export function loadGatewayConfig(): GatewayConfig {
       usuarios: url(process.env.USERS_SERVICE_URL, 'http://localhost:3001'),
       catalogo: url(process.env.CATALOG_SERVICE_URL, 'http://localhost:3002'),
       pedidos: url(process.env.ORDERS_SERVICE_URL, 'http://localhost:3003'),
+      busqueda: url(process.env.SEARCH_SERVICE_URL, 'http://localhost:3005'),
+      recomendaciones: url(process.env.RECOMMENDATIONS_SERVICE_URL, 'http://localhost:3006'),
     },
     internalToken: process.env.INTERNAL_TOKEN || undefined,
     adminEmails: (process.env.ADMIN_EMAILS ?? '')

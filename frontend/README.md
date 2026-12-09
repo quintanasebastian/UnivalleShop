@@ -15,6 +15,12 @@ La aplicación abre en `http://localhost:5173` y se conecta al `api-gateway` en 
 
 Al levantar el backend por primera vez con `docker compose up -d --build`, Catálogo crea ocho productos de demostración en MongoDB y usa las imágenes incluidas en `public/productos`. Inicia sesión y abre **Catálogo** para verlos.
 
+## Búsqueda, sugerencias y pagos de prueba
+
+- **Catálogo** consulta `GET /api/busqueda` para el texto, los filtros y el orden. El detalle sigue consultando Catálogo.
+- **Inicio** consulta `GET /api/recomendaciones` para mostrar hasta cuatro productos disponibles. Prioriza las categorías de las compras confirmadas, excluye los artículos ya comprados y usa los productos recientes cuando todavía no hay historial.
+- **Mis pedidos** permite simular la aprobación o el rechazo desde el detalle de un pedido pendiente. Es un entorno de pruebas sin cargos reales. Un rechazo devuelve las cantidades reservadas.
+
 ## Estructura
 
 El proyecto está organizado por módulos siguiendo arquitectura hexagonal:

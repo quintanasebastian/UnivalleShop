@@ -32,7 +32,7 @@ import { FindProductByIdUseCase } from '../../application/use-cases/find-product
 import { RestoreProductStockUseCase } from '../../application/use-cases/restore-product-stock.use-case.js';
 import { UpdateProductUseCase } from '../../application/use-cases/update-product.use-case.js';
 
-import { AdjustStockDto } from '../dto/adjust-stock.dto.js';
+import { AdjustStockDto, RestoreStockDto } from '../dto/adjust-stock.dto.js';
 import { CreateProductDto } from '../dto/create-product.dto.js';
 import { UpdateProductDto } from '../dto/update-product.dto.js';
 
@@ -125,9 +125,9 @@ export class ProductsController {
   }
 
   @Patch(':id/stock/restore')
-  async restoreStock(@Param('id') id: string, @Body() dto: AdjustStockDto) {
+  async restoreStock(@Param('id') id: string, @Body() dto: RestoreStockDto) {
     try {
-      return await this.restoreProductStockUseCase.execute(id, dto.cantidad);
+      return await this.restoreProductStockUseCase.execute(id, dto.cantidad, dto.referencia);
     } catch (error) {
       this.handleError(error);
     }

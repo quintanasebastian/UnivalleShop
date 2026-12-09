@@ -267,3 +267,6 @@
         gap: 10px 14px;
     }
 }
+
+.pedido-pago-prueba { margin-block-start: 1rem; }
+.pedido-pago-prueba > div { display: flex; flex-wrap: wrap; gap: .6rem; margin-block-start: .5rem; }

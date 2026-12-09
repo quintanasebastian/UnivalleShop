@@ -22,13 +22,15 @@ function fecha(valor) {
   });
 }
 
-export default function MisPedidos({ listarPedidos, verPedido }) {
+export default function MisPedidos({ listarPedidos, verPedido, pagarPedido }) {
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [detalle, setDetalle] = useState(null);
   const [detalleId, setDetalleId] = useState('');
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
+  const [pagoEnCurso, setPagoEnCurso] = useState(false);
+  const [avisoPago, setAvisoPago] = useState('');
   const confirmado = new URLSearchParams(window.location.search).get('confirmado');
 
   useEffect(() => {
@@ -60,6 +62,22 @@ export default function MisPedidos({ listarPedidos, verPedido }) {
     }
   }
 
+  async function simularPago(id, resultado) {
+    setPagoEnCurso(true);
+    setAvisoPago('');
+    setError('');
+    try {
+      const actualizado = await pagarPedido(id, resultado);
+      setPedidos((lista) => lista.map((pedido) => pedido.id === id ? actualizado : pedido));
+      setDetalle((abierto) => abierto?.id === id ? actualizado : abierto);
+      setAvisoPago(actualizado.estado === 'confirmado' ? 'Pago de prueba aprobado.' : 'Pedido cancelado.');
+    } catch (fallo) {
+      setError(fallo.message);
+    } finally {
+      setPagoEnCurso(false);
+    }
+  }
+
   return (
     <main className="pedidos-contenedor">
       <h1>Mis pedidos</h1>
@@ -67,9 +85,10 @@ export default function MisPedidos({ listarPedidos, verPedido }) {
 
       {confirmado && (
         <p role="status" className="pedido-mensaje pedido-mensaje-exito">
-          Pedido confirmado. Su número de referencia es {confirmado.slice(-8).toUpperCase()}.
+          Pedido creado. Su número de referencia es {confirmado.slice(-8).toUpperCase()}.
         </p>
       )}
+      {avisoPago && <p role="status" className="pedido-mensaje">{avisoPago}</p>}
       {error && <p role="alert" className="pedido-mensaje pedido-mensaje-error">{error}</p>}
       {cargando && <p role="status">Cargando pedidos…</p>}
 
@@ -128,6 +147,17 @@ export default function MisPedidos({ listarPedidos, verPedido }) {
                         <span>Subtotal</span><strong>{moneda.format(detalle.subtotal)}</strong>
                         <span>Total</span><strong>{moneda.format(detalle.total)}</strong>
                       </div>
+                      {detalle.estado === 'pendiente' && (
+                        <div className="pedido-pago-prueba">
+                          <strong>Pago de prueba</strong>
+                          <div>
+                            <button className="boton-rojo" type="button" disabled={pagoEnCurso}
+                              onClick={() => simularPago(pedido.id, 'aprobado')}>Simular aprobación</button>
+                            <button className="boton-rojo" type="button" disabled={pagoEnCurso}
+                              onClick={() => simularPago(pedido.id, 'rechazado')}>Simular rechazo</button>
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>

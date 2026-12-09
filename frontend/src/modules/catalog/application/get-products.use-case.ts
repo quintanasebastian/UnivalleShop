@@ -1,7 +1,7 @@
-import type { ProductRepository } from '../domain/ports/product.repository';
+import type { ProductRepository, ProductSearch } from '../domain/ports/product.repository';
 
-export function getProducts(repository: ProductRepository, category: string, signal?: AbortSignal) {
-  return repository.getAll(category, signal);
+export function getProducts(repository: ProductRepository, filters: ProductSearch, signal?: AbortSignal) {
+  return repository.getAll(filters, signal);
 }
 
 export function getProductDetail(repository: ProductRepository, id: string, signal?: AbortSignal) {

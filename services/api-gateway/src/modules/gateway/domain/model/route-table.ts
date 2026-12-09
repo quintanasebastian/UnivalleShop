@@ -4,6 +4,8 @@ import type { ResolvedRoute, RouteRule, ServiceName } from './route.js';
 const SERVICE_PREFIX: Record<ServiceName, string> = {
   usuarios: '/api/usuarios',
   catalogo: '/api',
+  busqueda: '/api',
+  recomendaciones: '/api',
   pedidos: '/api/pedidos',
 };
 
@@ -30,6 +32,9 @@ export const ROUTE_TABLE: readonly RouteRule[] = [
   { service: 'catalogo', method: 'PATCH', pattern: '/api/products/:id', access: 'admin' },
   { service: 'catalogo', method: 'DELETE', pattern: '/api/products/:id', access: 'admin' },
 
+  { service: 'busqueda', method: 'GET', pattern: '/api/busqueda', access: 'autenticada' },
+  { service: 'recomendaciones', method: 'GET', pattern: '/api/recomendaciones', access: 'autenticada' },
+
   // Carrito y pedidos
   { service: 'pedidos', method: 'GET', pattern: '/api/pedidos/carrito', access: 'autenticada' },
   { service: 'pedidos', method: 'POST', pattern: '/api/pedidos/carrito/items', access: 'autenticada' },
@@ -39,6 +44,7 @@ export const ROUTE_TABLE: readonly RouteRule[] = [
   { service: 'pedidos', method: 'POST', pattern: '/api/pedidos/pedidos/checkout', access: 'autenticada' },
   { service: 'pedidos', method: 'GET', pattern: '/api/pedidos/pedidos/:id', access: 'autenticada' },
   { service: 'pedidos', method: 'PATCH', pattern: '/api/pedidos/pedidos/:id/estado', access: 'autenticada' },
+  { service: 'pedidos', method: 'POST', pattern: '/api/pedidos/pedidos/:id/pago', access: 'autenticada' },
 ];
 
 function segments(path: string): string[] {

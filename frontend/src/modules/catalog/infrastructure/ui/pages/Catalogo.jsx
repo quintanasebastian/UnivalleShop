@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2, Filter,
   GraduationCap, Package, Search, ShoppingCart, X,
@@ -191,7 +191,7 @@ function DetalleProducto({ producto, cargando, error, onCerrar, onAgregar }) {
   );
 }
 
-export default function Catalogo({ categoriaInicial, obtenerProductos, obtenerProductoPorId, agregarAlCarrito }) {
+export default function Catalogo({ categoriaInicial, productoInicial, obtenerProductos, obtenerProductoPorId, agregarAlCarrito }) {
   const [categoria, setCategoria] = useState(() => CATEGORIAS.some(({ valor }) => valor === categoriaInicial) ? categoriaInicial : '');
   const [busqueda, setBusqueda] = useState('');
   const [minimo, setMinimo] = useState('');
@@ -202,7 +202,7 @@ export default function Catalogo({ categoriaInicial, obtenerProductos, obtenerPr
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [recargar, setRecargar] = useState(0);
-  const [detalleId, setDetalleId] = useState(null);
+  const [detalleId, setDetalleId] = useState(productoInicial);
   const [detalle, setDetalle] = useState(null);
   const [detalleError, setDetalleError] = useState('');
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
@@ -211,19 +211,30 @@ export default function Catalogo({ categoriaInicial, obtenerProductos, obtenerPr
     const controller = new AbortController();
     setCargando(true);
     setError('');
-    obtenerProductos(categoria, controller.signal)
-      .then(setProductos)
-      .catch((e) => {
-        if (e.name !== 'AbortError') {
-          setProductos([]);
-          setError('No fue posible cargar los productos. Comprueba que el microservicio de catálogo esté encendido.');
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setCargando(false);
-      });
-    return () => controller.abort();
-  }, [categoria, recargar, obtenerProductos]);
+    const timer = setTimeout(() => {
+      obtenerProductos({
+        categoria, q: busqueda.trim(), orden, disponibles: soloDisponibles,
+        minimo: minimo === '' ? undefined : Number(minimo),
+        maximo: maximo === '' ? undefined : Number(maximo),
+      }, controller.signal)
+        .then((resultado) => {
+          if (!controller.signal.aborted) setProductos(resultado);
+        })
+        .catch((fallo) => {
+          if (!controller.signal.aborted) {
+            setProductos([]);
+            setError(fallo.message);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setCargando(false);
+        });
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [busqueda, categoria, minimo, maximo, soloDisponibles, orden, recargar, obtenerProductos]);
 
   useEffect(() => {
     if (!detalleId) return;
@@ -242,24 +253,7 @@ export default function Catalogo({ categoriaInicial, obtenerProductos, obtenerPr
     return () => controller.abort();
   }, [detalleId, obtenerProductoPorId]);
 
-  const visibles = useMemo(() => {
-    const termino = busqueda.trim().toLocaleLowerCase('es');
-    const min = minimo === '' ? null : Number(minimo);
-    const max = maximo === '' ? null : Number(maximo);
-
-    return productos
-      .filter((p) => p.estado !== false)
-      .filter((p) => !termino || `${p.nombre} ${p.descripcion}`.toLocaleLowerCase('es').includes(termino))
-      .filter((p) => min === null || p.precio >= min)
-      .filter((p) => max === null || p.precio <= max)
-      .filter((p) => !soloDisponibles || p.stock > 0)
-      .sort((a, b) => {
-        if (orden === 'menor') return a.precio - b.precio;
-        if (orden === 'mayor') return b.precio - a.precio;
-        if (orden === 'nombre') return a.nombre.localeCompare(b.nombre, 'es');
-        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-      });
-  }, [productos, busqueda, minimo, maximo, soloDisponibles, orden]);
+  const visibles = productos;
 
   return (
     <>
@@ -273,6 +267,7 @@ export default function Catalogo({ categoriaInicial, obtenerProductos, obtenerPr
             <Search size={21} aria-hidden="true" />
             <input
               type="search"
+              maxLength={150}
               placeholder="Buscar productos..."
               aria-label="Buscar productos"
               value={busqueda}

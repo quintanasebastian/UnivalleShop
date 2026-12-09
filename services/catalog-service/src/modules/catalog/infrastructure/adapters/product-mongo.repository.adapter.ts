@@ -138,20 +138,24 @@ export class ProductMongoRepositoryAdapter implements ProductRepository {
     return document ? this.toDomain(document as ProductMongoDocument) : null;
   }
 
-  async incrementStock(id: string, cantidad: number): Promise<Product | null> {
+  async incrementStock(id: string, cantidad: number, referencia?: string): Promise<Product | null> {
     if (!Types.ObjectId.isValid(id)) {
       return null;
     }
 
     const document = await this.productModel
       .findOneAndUpdate(
-        { _id: new Types.ObjectId(id) },
-        { $inc: { stock: cantidad } },
+        { _id: new Types.ObjectId(id), ...(referencia ? { restituciones: { $ne: referencia } } : {}) },
+        {
+          $inc: { stock: cantidad },
+          ...(referencia ? { $addToSet: { restituciones: referencia } } : {}),
+        },
         { new: true, runValidators: true },
       )
       .exec();
 
-    return document ? this.toDomain(document as ProductMongoDocument) : null;
+    if (document) return this.toDomain(document as ProductMongoDocument);
+    return referencia ? this.findById(id) : null;
   }
 
   async delete(id: string): Promise<void> {

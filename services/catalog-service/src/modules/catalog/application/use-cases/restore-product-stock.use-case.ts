@@ -11,8 +11,8 @@ export class RestoreProductStockUseCase {
     private readonly productRepository: ProductRepository,
   ) {}
 
-  async execute(id: string, cantidad: number) {
-    const updated = await this.productRepository.incrementStock(id, cantidad);
+  async execute(id: string, cantidad: number, referencia?: string) {
+    const updated = await this.productRepository.incrementStock(id, cantidad, referencia);
 
     if (!updated) {
       throw new ProductNotFoundError();

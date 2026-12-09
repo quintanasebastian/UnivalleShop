@@ -54,8 +54,6 @@ export class CartController {
       return await this.addItemToCartUseCase.execute({
         usuarioId: this.requireUser(request),
         productoId: dto.productoId,
-        nombre: dto.nombre,
-        precioUnitario: dto.precioUnitario,
         cantidad: dto.cantidad,
       });
     } catch (error) {

@@ -39,6 +39,9 @@ export const ordersHttpAdapter: OrdersPort = {
     return request<Order>(`${base}/pedidos/checkout`, { method: 'POST' });
   },
 
+  payOrder(id, resultado) {
+    return request<Order>(`${base}/pedidos/${encodeURIComponent(id)}/pago`, withBody('POST', { resultado }));
+  },
   listOrders(signal) {
     return request<Order[]>(`${base}/pedidos`, { signal });
   },

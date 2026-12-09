@@ -23,6 +23,8 @@ import {
   OrderNotFoundError,
 } from '../domain/entities/order.entity.js';
 
+import { PaymentsUnavailableError } from '../domain/ports/services/payments.port.js';
+
 export function mapDomainErrorToHttp(error: unknown): never {
   if (
     error instanceof CartNotFoundError ||
@@ -40,7 +42,7 @@ export function mapDomainErrorToHttp(error: unknown): never {
     throw new ConflictException(error.message);
   }
 
-  if (error instanceof CatalogUnavailableError) {
+  if (error instanceof CatalogUnavailableError || error instanceof PaymentsUnavailableError) {
     throw new ServiceUnavailableException(error.message);
   }
 

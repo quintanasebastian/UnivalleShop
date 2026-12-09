@@ -1,5 +1,5 @@
 /** Microservicios a los que el gateway puede enrutar. */
-export type ServiceName = 'usuarios' | 'catalogo' | 'pedidos';
+export type ServiceName = 'usuarios' | 'catalogo' | 'pedidos' | 'busqueda' | 'recomendaciones';
 
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 

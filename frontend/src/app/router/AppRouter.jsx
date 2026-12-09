@@ -8,17 +8,18 @@ import Carrito from '../../modules/orders/infrastructure/ui/pages/Carrito.jsx';
 import MisPedidos from '../../modules/orders/infrastructure/ui/pages/MisPedidos.jsx';
 
 const paginasPrivadas = {
-  '/inicio': ({ perfil }) => <Inicio perfil={perfil} />,
+  '/inicio': ({ perfil, services }) => <Inicio perfil={perfil} obtenerRecomendaciones={services.recommendations} />,
   '/catalogo': ({ services, search, actualizarCarrito }) => (
     <Catalogo
       categoriaInicial={new URLSearchParams(search).get('categoria')}
+      productoInicial={new URLSearchParams(search).get('producto')}
       obtenerProductos={services.listProducts}
       obtenerProductoPorId={services.productDetail}
       agregarAlCarrito={async (producto) => actualizarCarrito(await services.addToCart(producto))}
     />
   ),
   '/pedidos': ({ services }) => (
-    <MisPedidos listarPedidos={services.listOrders} verPedido={services.orderDetail} />
+    <MisPedidos listarPedidos={services.listOrders} verPedido={services.orderDetail} pagarPedido={services.payOrder} />
   ),
   '/carrito': ({ services, estadoCarrito, actualizarCarrito }) => (
     <Carrito

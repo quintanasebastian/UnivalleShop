@@ -23,6 +23,9 @@ import {
   OrderMongoSchema,
 } from './infrastructure/schemas/order.schema.js';
 import { CartController } from './presentation/controllers/cart.controller.js';
+import { ConfirmTestPaymentUseCase } from './application/use-cases/confirm-test-payment.use-case.js';
+import { PAYMENTS_PORT } from './domain/ports/services/payments.port.js';
+import { PaymentsHttpAdapter } from './infrastructure/adapters/payments-http.adapter.js';
 import { OrdersController } from './presentation/controllers/orders.controller.js';
 
 @Module({
@@ -58,6 +61,8 @@ import { OrdersController } from './presentation/controllers/orders.controller.j
     UpdateCartItemUseCase,
     RemoveCartItemUseCase,
     CheckoutUseCase,
+    ConfirmTestPaymentUseCase,
+    { provide: PAYMENTS_PORT, useClass: PaymentsHttpAdapter },
     FindOrdersByUserUseCase,
     FindOrderByIdUseCase,
     ChangeOrderStatusUseCase,

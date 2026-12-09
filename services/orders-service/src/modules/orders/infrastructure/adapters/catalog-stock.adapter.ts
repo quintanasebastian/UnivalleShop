@@ -4,7 +4,7 @@ import {
   CatalogUnavailableError,
   ProductStockError,
 } from '../../domain/errors/catalog.errors.js';
-import type { ProductStockPort } from '../../domain/ports/services/product-stock.port.js';
+import type { CatalogProduct, ProductStockPort } from '../../domain/ports/services/product-stock.port.js';
 
 const CATALOG_SERVICE_URL = (
   process.env.CATALOG_SERVICE_URL ?? 'http://localhost:3002'
@@ -16,32 +16,40 @@ const INTERNAL_TOKEN = process.env.INTERNAL_TOKEN;
 
 @Injectable()
 export class CatalogStockAdapter implements ProductStockPort {
-  async decreaseStock(productoId: string, cantidad: number): Promise<void> {
-    await this.send(
-      `/products/${encodeURIComponent(productoId)}/stock`,
-      cantidad,
-    );
+  async find(productoId: string): Promise<CatalogProduct> {
+    const product = await this.send(`/products/${encodeURIComponent(productoId)}`);
+    if (!product) throw new ProductStockError('El producto ya no está disponible.');
+    return product;
   }
 
-  async restoreStock(productoId: string, cantidad: number): Promise<void> {
+  async decreaseStock(productoId: string, cantidad: number): Promise<CatalogProduct> {
+    const product = await this.send(
+      `/products/${encodeURIComponent(productoId)}/stock`,
+      { cantidad },
+    );
+    if (!product) throw new ProductStockError('El producto ya no está disponible.');
+    return product;
+  }
+
+  async restoreStock(productoId: string, cantidad: number, referencia?: string): Promise<void> {
     await this.send(
       `/products/${encodeURIComponent(productoId)}/stock/restore`,
-      cantidad,
+      { cantidad, referencia },
     );
   }
 
-  private async send(path: string, cantidad: number): Promise<void> {
+  private async send(path: string, stock?: { cantidad: number; referencia?: string }): Promise<CatalogProduct | null> {
     let response: Awaited<ReturnType<typeof fetch>>;
 
     try {
       response = await fetch(`${CATALOG_SERVICE_URL}${path}`, {
-        method: 'PATCH',
+        method: stock ? 'PATCH' : 'GET',
         headers: {
           'Content-Type': 'application/json',
           // Llamada interna entre servicios: el catálogo solo la acepta con este token.
           ...(INTERNAL_TOKEN ? { 'x-internal-token': INTERNAL_TOKEN } : {}),
         },
-        body: JSON.stringify({ cantidad }),
+        body: stock ? JSON.stringify(stock) : undefined,
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {
@@ -50,8 +58,10 @@ export class CatalogStockAdapter implements ProductStockPort {
       );
     }
 
-    if (response.ok) {
-      return;
+    if (response.ok) return response.json() as Promise<CatalogProduct>;
+    if (response.status === 404) {
+      await response.body?.cancel();
+      return null;
     }
 
     const detalle = await this.readErrorMessage(response, response.status);

@@ -20,9 +20,9 @@ import {
   PRODUCT_CATEGORIES,
   ProductAlreadyExistsError,
   ProductNotFoundError,
-} from '../../domain/entities/product.entity.js';
+} from '../../domain/aggregates/product.aggregate.js';
 
-import type { ProductCategory } from '../../domain/entities/product.entity.js';
+import type { ProductCategory } from '../../domain/aggregates/product.aggregate.js';
 
 import { CreateProductUseCase } from '../../application/use-cases/create-product.use-case.js';
 import { DecreaseProductStockUseCase } from '../../application/use-cases/decrease-product-stock.use-case.js';

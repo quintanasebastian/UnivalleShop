@@ -6,7 +6,7 @@ import {
   User,
   UserData,
   UpdateUserData,
-} from '../../domain/entities/user-entity.js';
+} from '../../domain/aggregates/user.aggregate.js';
 
 import { UserRepository } from '../../domain/ports/repositories/user.repository.js';
 

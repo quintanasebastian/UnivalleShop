@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 
 import { CreateProductUseCase } from '../../application/use-cases/create-product.use-case.js';
-import { ProductAlreadyExistsError } from '../../domain/entities/product.entity.js';
+import { ProductAlreadyExistsError } from '../../domain/aggregates/product.aggregate.js';
 import {
   PRODUCT_NAME_COLLATION,
   ProductSchema,

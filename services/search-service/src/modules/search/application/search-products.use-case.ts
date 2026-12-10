@@ -1,15 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { InvalidPriceRangeError, PRODUCT_SOURCE, SEARCH_INDEX } from '../domain/search.js';
+import { InvalidPriceRangeError } from '../domain/search.js';
 import type { ProductSource, SearchIndex, SearchQuery } from '../domain/search.js';
 
-@Injectable()
 export class SearchProducts {
   private freshUntil = 0;
   private refreshing?: Promise<void>;
 
   constructor(
-    @Inject(PRODUCT_SOURCE) private readonly source: ProductSource,
-    @Inject(SEARCH_INDEX) private readonly index: SearchIndex,
+    private readonly source: ProductSource,
+    private readonly index: SearchIndex,
   ) {}
 
   async execute(query: SearchQuery) {

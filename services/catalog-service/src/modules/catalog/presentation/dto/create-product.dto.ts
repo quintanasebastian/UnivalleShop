@@ -9,8 +9,8 @@ import {
   MinLength,
 } from 'class-validator';
 
-import { PRODUCT_CATEGORIES } from '../../domain/entities/product.entity.js';
-import type { ProductCategory } from '../../domain/entities/product.entity.js';
+import { PRODUCT_CATEGORIES } from '../../domain/aggregates/product.aggregate.js';
+import type { ProductCategory } from '../../domain/aggregates/product.aggregate.js';
 
 export class CreateProductDto {
   @IsString()

@@ -1,49 +1,21 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import {
-  CART_SOURCE,
-  CATALOG_SOURCE,
-  ORDER_HISTORY,
-  PURCHASE_PROFILES,
-  recommend,
-} from '../domain/recommendations.js';
+import { PurchaseProfile } from '../domain/recommendations.js';
 import type {
   Cart,
   CartSource,
   CatalogSource,
+  LoggerPort,
   Order,
   OrderHistory,
-  PurchaseProfile,
   PurchaseProfiles,
 } from '../domain/recommendations.js';
 
-const OBJECT_ID_REGEX = /^[a-f0-9]{24}$/i;
-
-function buildCartQuantities(cart: Cart | null): Record<string, number> {
-  const cartQuantities: Record<string, number> = {};
-  if (!cart?.items) return cartQuantities;
-  for (const item of cart.items) {
-    if (!OBJECT_ID_REGEX.test(item.productoId)) continue;
-    cartQuantities[item.productoId] = (cartQuantities[item.productoId] ?? 0) + item.cantidad;
-  }
-  return cartQuantities;
-}
-
-function buildCartSignature(cartQuantities: Record<string, number>): string {
-  return Object.entries(cartQuantities)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([id, qty]) => `${id}:${qty}`)
-    .join('|');
-}
-
-@Injectable()
 export class GetRecommendations {
-  private readonly logger = new Logger(GetRecommendations.name);
-
   constructor(
-    @Inject(CATALOG_SOURCE) private readonly catalog: CatalogSource,
-    @Inject(ORDER_HISTORY) private readonly history: OrderHistory,
-    @Inject(CART_SOURCE) private readonly cartSource: CartSource,
-    @Inject(PURCHASE_PROFILES) private readonly profiles: PurchaseProfiles,
+    private readonly catalog: CatalogSource,
+    private readonly history: OrderHistory,
+    private readonly cartSource: CartSource,
+    private readonly profiles: PurchaseProfiles,
+    private readonly logger: LoggerPort = console,
   ) {}
 
   private async safeOrders(userId: string): Promise<Order[]> {
@@ -76,39 +48,16 @@ export class GetRecommendations {
       this.profiles.find(userId),
     ]);
 
-    const confirmed = orders.filter((order) => order.estado === 'confirmado');
-    const orderIds = confirmed.map((order) => order.id).sort();
-    const cartQuantities = buildCartQuantities(cart);
-    const cartSignature = buildCartSignature(cartQuantities);
+    const current = PurchaseProfile.fromActivity(orders, cart);
 
-    if (
-      saved &&
-      saved.cartSignature === cartSignature &&
-      saved.orderIds.length === orderIds.length &&
-      orderIds.every((id, index) => id === saved.orderIds[index])
-    ) {
-      return recommend(products, saved);
+    if (saved && saved.matchesSnapshot(current)) {
+      return saved.recommendProducts(products);
     }
 
-    const quantities: Record<string, number> = {};
-    for (const order of confirmed) {
-      for (const { productoId, cantidad } of order.items) {
-        if (!OBJECT_ID_REGEX.test(productoId)) continue;
-        quantities[productoId] = (quantities[productoId] ?? 0) + cantidad;
-      }
+    if (current.hasActivity() || saved) {
+      await this.profiles.save(userId, current);
     }
 
-    const profile: PurchaseProfile = {
-      orderIds,
-      cartSignature,
-      quantities,
-      cartQuantities,
-    };
-
-    if (orderIds.length > 0 || cartSignature.length > 0 || saved) {
-      await this.profiles.save(userId, profile);
-    }
-
-    return recommend(products, profile);
+    return current.recommendProducts(products);
   }
 }

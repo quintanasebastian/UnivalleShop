@@ -5,9 +5,9 @@ import { Model, Types } from 'mongoose';
 import {
   InvalidOrderError,
   OrderNotFoundError,
-} from '../../domain/entities/order.entity.js';
-import { Order } from '../../domain/entities/order.entity.js';
-import type { OrderData } from '../../domain/entities/order.entity.js';
+} from '../../domain/aggregates/order.aggregate.js';
+import { Order } from '../../domain/aggregates/order.aggregate.js';
+import type { OrderData } from '../../domain/aggregates/order.aggregate.js';
 import type { OrderItemData } from '../../domain/entities/order-item.entity.js';
 import type { OrderRepository } from '../../domain/ports/repositories/order.repository.js';
 import {

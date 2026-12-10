@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 
-import { MAX_STOCK_MOVEMENT } from '../../domain/entities/product.entity.js';
+import { MAX_STOCK_MOVEMENT } from '../../domain/aggregates/product.aggregate.js';
 
 export class AdjustStockDto {
   @Type(() => Number)

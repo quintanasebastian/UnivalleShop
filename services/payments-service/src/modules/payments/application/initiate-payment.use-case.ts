@@ -1,9 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
-import {
-  buildPaymentReference,
-  PAYMENT_REPOSITORY,
-  PaymentAmountConflictError,
-} from '../domain/payment.js';
+import { buildPaymentReference } from '../domain/payment.js';
 import type { PaymentMethod, PaymentRepository } from '../domain/payment.js';
 
 export interface InitiatePaymentCommand {
@@ -12,9 +7,8 @@ export interface InitiatePaymentCommand {
   metodo?: PaymentMethod;
 }
 
-@Injectable()
 export class InitiatePayment {
-  constructor(@Inject(PAYMENT_REPOSITORY) private readonly repository: PaymentRepository) {}
+  constructor(private readonly repository: PaymentRepository) {}
 
   async execute(command: InitiatePaymentCommand) {
     const payment = await this.repository.createIntent({
@@ -24,9 +18,10 @@ export class InitiatePayment {
       referencia: buildPaymentReference(command.pedidoId),
     });
 
-    if (payment.montoCentavos !== command.montoCentavos) {
-      throw new PaymentAmountConflictError('El importe del pedido cambió después de iniciar el pago.');
-    }
+    payment.assertAmountMatches(
+      command.montoCentavos,
+      'El importe del pedido cambió después de iniciar el pago.',
+    );
 
     return payment;
   }

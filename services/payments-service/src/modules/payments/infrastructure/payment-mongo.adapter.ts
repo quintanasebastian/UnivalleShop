@@ -6,16 +6,17 @@ import {
   PAYMENT_METHODS,
   PAYMENT_RESULTS,
   PAYMENT_STATUSES,
+  Payment,
   buildPaymentReference,
 } from '../domain/payment.js';
 import type {
   CreatePaymentIntentInput,
-  Payment,
+  PaymentData,
   PaymentRepository,
   ProcessPaymentInput,
 } from '../domain/payment.js';
 
-export const paymentSchema = new Schema<Payment>(
+export const paymentSchema = new Schema<PaymentData>(
   {
     pedidoId: { type: String, required: true, unique: true },
     montoCentavos: { type: Number, required: true },
@@ -30,9 +31,9 @@ export const paymentSchema = new Schema<Payment>(
 
 const PUBLIC_PROJECTION = 'pedidoId montoCentavos estado resultado metodo referencia detalle -_id';
 
-function normalizePayment(raw: Payment): Payment {
+function toDomain(raw: PaymentData): Payment {
   const estado = raw.estado ?? raw.resultado ?? 'pendiente';
-  return {
+  return Payment.restore({
     pedidoId: raw.pedidoId,
     montoCentavos: raw.montoCentavos,
     estado,
@@ -40,12 +41,12 @@ function normalizePayment(raw: Payment): Payment {
     metodo: raw.metodo ?? 'simulado',
     referencia: raw.referencia ?? buildPaymentReference(raw.pedidoId),
     ...(raw.detalle ? { detalle: raw.detalle } : {}),
-  };
+  });
 }
 
 @Injectable()
 export class MongoPaymentRepository implements PaymentRepository {
-  constructor(@InjectModel('Payment') private readonly model: Model<Payment>) {}
+  constructor(@InjectModel('Payment') private readonly model: Model<PaymentData>) {}
 
   async onModuleInit() {
     await this.model.init();
@@ -53,11 +54,11 @@ export class MongoPaymentRepository implements PaymentRepository {
 
   async findByOrderId(pedidoId: string): Promise<Payment | null> {
     const found = await this.model.findOne({ pedidoId }).select(PUBLIC_PROJECTION).lean().exec();
-    return found ? normalizePayment(found) : null;
+    return found ? toDomain(found) : null;
   }
 
   async createIntent(input: CreatePaymentIntentInput): Promise<Payment> {
-    const newDoc: Payment = {
+    const newDoc: PaymentData = {
       pedidoId: input.pedidoId,
       montoCentavos: input.montoCentavos,
       estado: 'pendiente',
@@ -76,7 +77,7 @@ export class MongoPaymentRepository implements PaymentRepository {
         .lean()
         .orFail()
         .exec();
-      return normalizePayment(created);
+      return toDomain(created);
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 11000) {
         const existing = await this.model
@@ -85,7 +86,7 @@ export class MongoPaymentRepository implements PaymentRepository {
           .lean()
           .orFail()
           .exec();
-        return normalizePayment(existing);
+        return toDomain(existing);
       }
       throw error;
     }
@@ -117,10 +118,10 @@ export class MongoPaymentRepository implements PaymentRepository {
       .exec();
 
     if (transitioned) {
-      return normalizePayment(transitioned);
+      return toDomain(transitioned);
     }
 
-    const newDoc: Payment = {
+    const newDoc: PaymentData = {
       pedidoId: input.pedidoId,
       montoCentavos: input.montoCentavos,
       estado: input.resultado,
@@ -141,7 +142,7 @@ export class MongoPaymentRepository implements PaymentRepository {
         .lean()
         .orFail()
         .exec();
-      return normalizePayment(recorded);
+      return toDomain(recorded);
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 11000) {
         const existing = await this.model
@@ -150,7 +151,7 @@ export class MongoPaymentRepository implements PaymentRepository {
           .lean()
           .orFail()
           .exec();
-        return normalizePayment(existing);
+        return toDomain(existing);
       }
       throw error;
     }

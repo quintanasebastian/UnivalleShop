@@ -1,12 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
-
 import {
   Product,
   ProductAlreadyExistsError,
   ProductCategory,
-} from '../../domain/entities/product.entity.js';
-
-import { PRODUCT_REPOSITORY } from '../../domain/ports/repositories/product.repository.js';
+} from '../../domain/aggregates/product.aggregate.js';
 import type { ProductRepository } from '../../domain/ports/repositories/product.repository.js';
 
 export interface CreateProductInput {
@@ -18,12 +14,8 @@ export interface CreateProductInput {
   imagen: string;
 }
 
-@Injectable()
 export class CreateProductUseCase {
-  constructor(
-    @Inject(PRODUCT_REPOSITORY)
-    private readonly productRepository: ProductRepository,
-  ) {}
+  constructor(private readonly productRepository: ProductRepository) {}
 
   async execute(input: CreateProductInput): Promise<Product> {
     const nombre = input.nombre.trim();

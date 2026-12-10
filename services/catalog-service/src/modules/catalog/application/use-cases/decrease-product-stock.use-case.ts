@@ -1,18 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
-
 import {
   InsufficientStockError,
   ProductNotFoundError,
-} from '../../domain/entities/product.entity.js';
-import { PRODUCT_REPOSITORY } from '../../domain/ports/repositories/product.repository.js';
+} from '../../domain/aggregates/product.aggregate.js';
 import type { ProductRepository } from '../../domain/ports/repositories/product.repository.js';
 
-@Injectable()
 export class DecreaseProductStockUseCase {
-  constructor(
-    @Inject(PRODUCT_REPOSITORY)
-    private readonly productRepository: ProductRepository,
-  ) {}
+  constructor(private readonly productRepository: ProductRepository) {}
 
   async execute(id: string, cantidad: number) {
     const updated = await this.productRepository.decrementStock(id, cantidad);

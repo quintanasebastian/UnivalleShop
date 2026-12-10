@@ -9,10 +9,12 @@ import {
 import {
   USER_REPOSITORY,
 } from './domain/ports/repositories/user.repository.js';
+import type { UserRepository } from './domain/ports/repositories/user.repository.js';
 
 import {
   PASSWORD_HASHER,
 } from './domain/ports/security/password-hasher.port.js';
+import type { PasswordHasherPort } from './domain/ports/security/password-hasher.port.js';
 
 import {
   UserMongoRepositoryAdapter,
@@ -34,7 +36,9 @@ import { ValidateSessionUseCase } from './application/use-cases/validate-session
 import { EndSessionUseCase } from './application/use-cases/end-session.use-case.js';
 
 import { SESSION_REPOSITORY } from './domain/ports/repositories/session.repository.js';
+import type { SessionRepository } from './domain/ports/repositories/session.repository.js';
 import { TOKEN_GENERATOR } from './domain/ports/security/token-generator.port.js';
+import type { TokenGeneratorPort } from './domain/ports/security/token-generator.port.js';
 import { SessionMongoRepositoryAdapter } from './infrastructure/adapters/session-mongo.repository.adapter.js';
 import { CryptoTokenGeneratorAdapter } from './infrastructure/adapters/crypto-token-generator.adapter.js';
 import {
@@ -79,19 +83,70 @@ import { SessionController } from './presentation/controllers/session.controller
       useClass: CryptoTokenGeneratorAdapter,
     },
 
-    CreateUserUseCase,
-    LoginUserUseCase,
-    FindUserByIdUseCase,
-    FindAllUsersUseCase,
-    UpdateUserUseCase,
-    DeactivateUserUseCase,
-    StartSessionUseCase,
-    ValidateSessionUseCase,
-    EndSessionUseCase,
+    {
+      provide: CreateUserUseCase,
+      useFactory: (
+        userRepository: UserRepository,
+        passwordHasher: PasswordHasherPort,
+      ) => new CreateUserUseCase(userRepository, passwordHasher),
+      inject: [USER_REPOSITORY, PASSWORD_HASHER],
+    },
+    {
+      provide: LoginUserUseCase,
+      useFactory: (
+        userRepository: UserRepository,
+        passwordHasher: PasswordHasherPort,
+      ) => new LoginUserUseCase(userRepository, passwordHasher),
+      inject: [USER_REPOSITORY, PASSWORD_HASHER],
+    },
+    {
+      provide: FindUserByIdUseCase,
+      useFactory: (userRepository: UserRepository) =>
+        new FindUserByIdUseCase(userRepository),
+      inject: [USER_REPOSITORY],
+    },
+    {
+      provide: FindAllUsersUseCase,
+      useFactory: (userRepository: UserRepository) =>
+        new FindAllUsersUseCase(userRepository),
+      inject: [USER_REPOSITORY],
+    },
+    {
+      provide: UpdateUserUseCase,
+      useFactory: (userRepository: UserRepository) =>
+        new UpdateUserUseCase(userRepository),
+      inject: [USER_REPOSITORY],
+    },
+    {
+      provide: DeactivateUserUseCase,
+      useFactory: (userRepository: UserRepository) =>
+        new DeactivateUserUseCase(userRepository),
+      inject: [USER_REPOSITORY],
+    },
+    {
+      provide: StartSessionUseCase,
+      useFactory: (
+        sessionRepository: SessionRepository,
+        tokenGenerator: TokenGeneratorPort,
+      ) => new StartSessionUseCase(sessionRepository, tokenGenerator),
+      inject: [SESSION_REPOSITORY, TOKEN_GENERATOR],
+    },
+    {
+      provide: ValidateSessionUseCase,
+      useFactory: (
+        sessionRepository: SessionRepository,
+        userRepository: UserRepository,
+      ) => new ValidateSessionUseCase(sessionRepository, userRepository),
+      inject: [SESSION_REPOSITORY, USER_REPOSITORY],
+    },
+    {
+      provide: EndSessionUseCase,
+      useFactory: (sessionRepository: SessionRepository) =>
+        new EndSessionUseCase(sessionRepository),
+      inject: [SESSION_REPOSITORY],
+    },
   ],
 
-  exports: [
-    USER_REPOSITORY,
-  ],
+  exports: [USER_REPOSITORY],
 })
 export class UsersModule {}

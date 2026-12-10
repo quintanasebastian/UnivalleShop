@@ -10,7 +10,7 @@ import {
   CartItemNotFoundError,
   CartNotFoundError,
   InvalidCartError,
-} from '../domain/entities/cart.entity.js';
+} from '../domain/aggregates/cart.aggregate.js';
 import {
   CatalogUnavailableError,
   ProductStockError,
@@ -21,7 +21,7 @@ import {
   InvalidOrderStatusError,
   OrderAccessDeniedError,
   OrderNotFoundError,
-} from '../domain/entities/order.entity.js';
+} from '../domain/aggregates/order.aggregate.js';
 
 import { PaymentsUnavailableError } from '../domain/ports/services/payments.port.js';
 

@@ -1,4 +1,4 @@
-import type { Order } from '../../entities/order.entity.js';
+import type { Order } from '../../aggregates/order.aggregate.js';
 
 export interface OrderRepository {
   save(order: Order): Promise<Order>;

@@ -1,7 +1,7 @@
 import type {
   Product,
   ProductCategory,
-} from '../../entities/product.entity.js';
+} from '../../aggregates/product.aggregate.js';
 
 export interface ProductRepository {
   save(product: Product): Promise<Product>;

@@ -5,8 +5,8 @@ import { Model, Types } from 'mongoose';
 import {
   Cart,
   CartNotFoundError,
-} from '../../domain/entities/cart.entity.js';
-import type { CartData } from '../../domain/entities/cart.entity.js';
+} from '../../domain/aggregates/cart.aggregate.js';
+import type { CartData } from '../../domain/aggregates/cart.aggregate.js';
 import type { OrderItemData } from '../../domain/entities/order-item.entity.js';
 import type { CartRepository } from '../../domain/ports/repositories/cart.repository.js';
 import {

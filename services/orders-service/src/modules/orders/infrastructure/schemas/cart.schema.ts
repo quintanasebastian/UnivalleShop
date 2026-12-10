@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
-import { CART_STATUSES } from '../../domain/entities/cart.entity.js';
-import type { CartStatus } from '../../domain/entities/cart.entity.js';
+import { CART_STATUSES } from '../../domain/aggregates/cart.aggregate.js';
+import type { CartStatus } from '../../domain/aggregates/cart.aggregate.js';
 import {
   OrderItemSchema,
   OrderItemMongoSchema,

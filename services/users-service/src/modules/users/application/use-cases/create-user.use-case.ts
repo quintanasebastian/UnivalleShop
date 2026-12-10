@@ -1,14 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
 import {
   User,
   UserType,
-} from '../../domain/entities/user-entity.js';
+} from '../../domain/aggregates/user.aggregate.js';
 import { normalizeInstitutionalEmail } from '../../domain/value-objects/institutional-email.js';
 
-import { USER_REPOSITORY } from '../../domain/ports/repositories/user.repository.js';
 import type { UserRepository } from '../../domain/ports/repositories/user.repository.js';
-
-import { PASSWORD_HASHER } from '../../domain/ports/security/password-hasher.port.js';
 import type { PasswordHasherPort } from '../../domain/ports/security/password-hasher.port.js';
 
 export interface CreateUserInput {
@@ -21,13 +17,9 @@ export interface CreateUserInput {
   direccion?: string;
 }
 
-@Injectable()
 export class CreateUserUseCase {
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepository,
-
-    @Inject(PASSWORD_HASHER)
     private readonly passwordHasher: PasswordHasherPort,
   ) {}
 

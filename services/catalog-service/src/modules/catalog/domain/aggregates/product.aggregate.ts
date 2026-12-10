@@ -1,3 +1,5 @@
+import { AggregateRoot } from './aggregate-root.js';
+
 export const PRODUCT_CATEGORIES = [
   'tecnologia',
   'libros',
@@ -34,7 +36,11 @@ export interface UpdateProductData {
   imagen?: string;
 }
 
-export class Product {
+/**
+ * Aggregate Root del contexto de Catálogo.
+ * Protege las invariantes de precio, stock, categoría y estado del producto.
+ */
+export class Product extends AggregateRoot {
   private constructor(
     public readonly id: string,
     public nombre: string,
@@ -46,7 +52,9 @@ export class Product {
     public estado: boolean,
     public readonly createdAt: Date,
     public updatedAt: Date,
-  ) {}
+  ) {
+    super();
+  }
 
   static create(data: ProductData): Product {
     const product = new Product(
@@ -63,6 +71,13 @@ export class Product {
     );
 
     product.validate();
+
+    if (!data.id) {
+      product.recordEvent('catalog.product_created', {
+        nombre: product.nombre,
+        categoria: product.categoria,
+      });
+    }
 
     return product;
   }
@@ -94,11 +109,13 @@ export class Product {
 
     this.validate();
     this.updatedAt = new Date();
+    this.recordEvent('catalog.product_updated', { productId: this.id });
   }
 
   deactivate(): void {
     this.estado = false;
     this.updatedAt = new Date();
+    this.recordEvent('catalog.product_deactivated', { productId: this.id });
   }
 
   hasStock(quantity: number): boolean {
@@ -117,6 +134,11 @@ export class Product {
     this.ensureStock(quantity);
     this.stock -= quantity;
     this.updatedAt = new Date();
+    this.recordEvent('catalog.product_stock_decreased', {
+      productId: this.id,
+      quantity,
+      remainingStock: this.stock,
+    });
   }
 
   increaseStock(quantity: number): void {
@@ -128,6 +150,11 @@ export class Product {
 
     this.stock += quantity;
     this.updatedAt = new Date();
+    this.recordEvent('catalog.product_stock_restored', {
+      productId: this.id,
+      quantity,
+      currentStock: this.stock,
+    });
   }
 
   private validate(): void {
@@ -166,6 +193,8 @@ export class Product {
     }
   }
 }
+
+export { Product as ProductAggregate };
 
 export class InvalidProductError extends Error {
   constructor(message: string) {

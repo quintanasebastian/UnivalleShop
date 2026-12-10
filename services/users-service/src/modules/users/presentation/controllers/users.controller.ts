@@ -18,7 +18,7 @@ import { DeactivateUserUseCase } from '../../application/use-cases/deactivate-us
 
 import { CreateUserDto } from '../dto/create-user.dto.js';
 import { UpdateUserDto } from '../dto/update-user.dto.js';
-import { User } from '../../domain/entities/user-entity.js';
+import { User } from '../../domain/aggregates/user.aggregate.js';
 
 @Controller('users')
 export class UsersController {

@@ -1,5 +1,6 @@
-import { OrderItem } from './order-item.entity.js';
-import type { OrderItemData } from './order-item.entity.js';
+import { OrderItem } from '../entities/order-item.entity.js';
+import type { OrderItemData } from '../entities/order-item.entity.js';
+import { AggregateRoot } from './aggregate-root.js';
 
 export const MAX_CART_ITEMS = 30;
 export const CART_STATUSES = ['activo', 'finalizado'] as const;
@@ -15,7 +16,11 @@ export interface CartData {
   updatedAt: Date;
 }
 
-export class Cart {
+/**
+ * Aggregate Root del Carrito de Compras.
+ * Protege el límite máximo de ítems, la unicidad por producto y el cálculo de subtotales.
+ */
+export class Cart extends AggregateRoot {
   private constructor(
     public readonly id: string,
     public readonly usuarioId: string,
@@ -23,14 +28,22 @@ export class Cart {
     public readonly estado: CartStatus,
     public readonly createdAt: Date,
     public updatedAt: Date,
-  ) {}
+  ) {
+    super();
+  }
 
   get items(): OrderItem[] {
     return [...this._items];
   }
 
   get subtotal(): number {
-    return Math.round((this._items.reduce((sum, item) => sum + item.subtotal, 0) + Number.EPSILON) * 100) / 100;
+    return (
+      Math.round(
+        (this._items.reduce((sum, item) => sum + item.subtotal, 0) +
+          Number.EPSILON) *
+          100,
+      ) / 100
+    );
   }
 
   static create(data: CartData): Cart {
@@ -114,6 +127,12 @@ export class Cart {
     }
 
     this.updatedAt = new Date();
+    this.recordEvent('orders.cart_item_added', {
+      cartId: this.id,
+      usuarioId: this.usuarioId,
+      productoId: item.productoId,
+      cantidad: item.cantidad,
+    });
   }
 
   updateQuantity(productoId: string, cantidad: number): void {
@@ -127,6 +146,11 @@ export class Cart {
 
     this._items[index] = this._items[index].withQuantity(cantidad);
     this.updatedAt = new Date();
+    this.recordEvent('orders.cart_item_updated', {
+      cartId: this.id,
+      productoId,
+      cantidad,
+    });
   }
 
   removeItem(productoId: string): void {
@@ -140,8 +164,32 @@ export class Cart {
     }
 
     this.updatedAt = new Date();
+    this.recordEvent('orders.cart_item_removed', {
+      cartId: this.id,
+      productoId,
+    });
+  }
+
+  hydrateMissingImages(imagesByProduct: ReadonlyMap<string, string>): boolean {
+    let changed = false;
+
+    this._items = this._items.map((item) => {
+      if (item.imagen) return item;
+      const image = imagesByProduct.get(item.productoId);
+      if (!image) return item;
+      changed = true;
+      return item.withImage(image);
+    });
+
+    if (changed) {
+      this.updatedAt = new Date();
+    }
+
+    return changed;
   }
 }
+
+export { Cart as CartAggregate };
 
 export class InvalidCartError extends Error {
   constructor(message: string) {
@@ -163,4 +211,3 @@ export class CartItemNotFoundError extends Error {
     this.name = 'CartItemNotFoundError';
   }
 }
-

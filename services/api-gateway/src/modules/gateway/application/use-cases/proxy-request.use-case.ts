@@ -1,5 +1,3 @@
-import { Inject, Injectable } from '@nestjs/common';
-
 import {
   ForbiddenError,
   RouteNotFoundError,
@@ -7,11 +5,8 @@ import {
 } from '../../domain/errors/gateway.errors.js';
 import { resolveRoute } from '../../domain/model/route-table.js';
 import type { HttpMethod, Identity } from '../../domain/model/route.js';
-import { ADMIN_DIRECTORY } from '../../domain/ports/admin-directory.port.js';
 import type { AdminDirectoryPort } from '../../domain/ports/admin-directory.port.js';
-import { SESSION_VERIFIER } from '../../domain/ports/session-verifier.port.js';
 import type { SessionVerifierPort } from '../../domain/ports/session-verifier.port.js';
-import { UPSTREAM } from '../../domain/ports/upstream.port.js';
 import type { UpstreamPort, UpstreamResponse } from '../../domain/ports/upstream.port.js';
 import { evaluateAccess } from '../../domain/services/access-policy.js';
 
@@ -29,16 +24,10 @@ export interface GatewayRequest {
  * Punto de entrada único: resuelve la ruta, valida la sesión, aplica la
  * política de acceso y reenvía la solicitud al microservicio que corresponde.
  */
-@Injectable()
 export class ProxyRequestUseCase {
   constructor(
-    @Inject(SESSION_VERIFIER)
     private readonly sessionVerifier: SessionVerifierPort,
-
-    @Inject(ADMIN_DIRECTORY)
     private readonly adminDirectory: AdminDirectoryPort,
-
-    @Inject(UPSTREAM)
     private readonly upstream: UpstreamPort,
   ) {}
 

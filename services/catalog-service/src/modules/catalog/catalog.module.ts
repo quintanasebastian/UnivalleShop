@@ -9,6 +9,7 @@ import {
 import { ProductMongoRepositoryAdapter } from './infrastructure/adapters/product-mongo.repository.adapter.js';
 
 import { PRODUCT_REPOSITORY } from './domain/ports/repositories/product.repository.js';
+import type { ProductRepository } from './domain/ports/repositories/product.repository.js';
 
 import { CreateProductUseCase } from './application/use-cases/create-product.use-case.js';
 import { DecreaseProductStockUseCase } from './application/use-cases/decrease-product-stock.use-case.js';
@@ -39,14 +40,49 @@ import { ProductsController } from './presentation/controllers/products.controll
       useClass: ProductMongoRepositoryAdapter,
     },
 
-    CreateProductUseCase,
+    {
+      provide: CreateProductUseCase,
+      useFactory: (productRepository: ProductRepository) =>
+        new CreateProductUseCase(productRepository),
+      inject: [PRODUCT_REPOSITORY],
+    },
+    {
+      provide: FindAllProductsUseCase,
+      useFactory: (productRepository: ProductRepository) =>
+        new FindAllProductsUseCase(productRepository),
+      inject: [PRODUCT_REPOSITORY],
+    },
+    {
+      provide: FindProductByIdUseCase,
+      useFactory: (productRepository: ProductRepository) =>
+        new FindProductByIdUseCase(productRepository),
+      inject: [PRODUCT_REPOSITORY],
+    },
+    {
+      provide: UpdateProductUseCase,
+      useFactory: (productRepository: ProductRepository) =>
+        new UpdateProductUseCase(productRepository),
+      inject: [PRODUCT_REPOSITORY],
+    },
+    {
+      provide: DeleteProductUseCase,
+      useFactory: (productRepository: ProductRepository) =>
+        new DeleteProductUseCase(productRepository),
+      inject: [PRODUCT_REPOSITORY],
+    },
+    {
+      provide: DecreaseProductStockUseCase,
+      useFactory: (productRepository: ProductRepository) =>
+        new DecreaseProductStockUseCase(productRepository),
+      inject: [PRODUCT_REPOSITORY],
+    },
+    {
+      provide: RestoreProductStockUseCase,
+      useFactory: (productRepository: ProductRepository) =>
+        new RestoreProductStockUseCase(productRepository),
+      inject: [PRODUCT_REPOSITORY],
+    },
     InitialCatalogLoader,
-    FindAllProductsUseCase,
-    FindProductByIdUseCase,
-    UpdateProductUseCase,
-    DeleteProductUseCase,
-    DecreaseProductStockUseCase,
-    RestoreProductStockUseCase,
   ],
 
   exports: [PRODUCT_REPOSITORY],

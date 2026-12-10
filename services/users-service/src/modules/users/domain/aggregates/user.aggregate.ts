@@ -1,6 +1,7 @@
 import { normalizeInstitutionalEmail } from '../value-objects/institutional-email.js';
+import { AggregateRoot } from './aggregate-root.js';
 
-export type UserType ='estudiante' | 'docente' | 'administrativo';
+export type UserType = 'estudiante' | 'docente' | 'administrativo';
 
 export interface UserData {
   id: string;
@@ -23,7 +24,11 @@ export interface UpdateUserData {
   direccion?: string;
 }
 
-export class User {
+/**
+ * Aggregate Root del contexto de Usuarios.
+ * Centraliza las invariantes de identidad, correo institucional y ciclo de vida de la cuenta.
+ */
+export class User extends AggregateRoot {
   private constructor(
     public readonly id: string,
     public nombres: string,
@@ -36,19 +41,23 @@ export class User {
     public estado: boolean,
     public readonly createdAt: Date,
     public updatedAt: Date,
-  ) {}
+  ) {
+    super();
+  }
 
   static create(data: UserData): User {
     const normalizedEmail = normalizeInstitutionalEmail(data.correo);
+    const nombres = data.nombres.trim();
+    const apellidos = data.apellidos.trim();
 
-    if (!data.nombres.trim() || !data.apellidos.trim()) {
+    if (!nombres || !apellidos) {
       throw new Error('Los nombres y apellidos son obligatorios.');
     }
 
-    return new User(
+    const user = new User(
       data.id,
-      data.nombres.trim(),
-      data.apellidos.trim(),
+      nombres,
+      apellidos,
       normalizedEmail,
       data.passwordHash,
       data.tipoUsuario,
@@ -58,15 +67,38 @@ export class User {
       data.createdAt,
       data.updatedAt,
     );
+
+    if (!data.id) {
+      user.recordEvent('users.user_created', {
+        correo: normalizedEmail,
+        tipoUsuario: data.tipoUsuario,
+      });
+    }
+
+    return user;
+  }
+
+  ensureActive(): void {
+    if (!this.estado) {
+      throw new Error('El usuario se encuentra inactivo.');
+    }
   }
 
   updateProfile(data: UpdateUserData): void {
     if (data.nombres !== undefined) {
-      this.nombres = data.nombres.trim();
+      const nombres = data.nombres.trim();
+      if (!nombres) {
+        throw new Error('Los nombres y apellidos son obligatorios.');
+      }
+      this.nombres = nombres;
     }
 
     if (data.apellidos !== undefined) {
-      this.apellidos = data.apellidos.trim();
+      const apellidos = data.apellidos.trim();
+      if (!apellidos) {
+        throw new Error('Los nombres y apellidos son obligatorios.');
+      }
+      this.apellidos = apellidos;
     }
 
     if (data.telefono !== undefined) {
@@ -78,10 +110,14 @@ export class User {
     }
 
     this.updatedAt = new Date();
+    this.recordEvent('users.user_profile_updated', { userId: this.id });
   }
 
   deactivate(): void {
     this.estado = false;
     this.updatedAt = new Date();
+    this.recordEvent('users.user_deactivated', { userId: this.id });
   }
 }
+
+export { User as UserAggregate };

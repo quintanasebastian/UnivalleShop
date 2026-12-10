@@ -15,7 +15,7 @@ import { EndSessionUseCase } from '../../application/use-cases/end-session.use-c
 import { LoginUserUseCase } from '../../application/use-cases/login-user.use-case.js';
 import { StartSessionUseCase } from '../../application/use-cases/start-session.use-case.js';
 import { ValidateSessionUseCase } from '../../application/use-cases/validate-session.use-case.js';
-import { User } from '../../domain/entities/user-entity.js';
+import { User } from '../../domain/aggregates/user.aggregate.js';
 import { LoginUserDto } from '../dto/login-user.dto.js';
 import {
   buildSessionCookie,

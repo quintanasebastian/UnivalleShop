@@ -1,31 +1,20 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-
-import { CartNotFoundError } from '../../domain/entities/cart.entity.js';
-import { Order } from '../../domain/entities/order.entity.js';
+import { CartNotFoundError } from '../../domain/aggregates/cart.aggregate.js';
+import { Order } from '../../domain/aggregates/order.aggregate.js';
 import type { OrderItem, OrderItemData } from '../../domain/entities/order-item.entity.js';
 import { ProductStockError } from '../../domain/errors/catalog.errors.js';
-import { CART_REPOSITORY } from '../../domain/ports/repositories/cart.repository.js';
 import type { CartRepository } from '../../domain/ports/repositories/cart.repository.js';
-import { ORDER_REPOSITORY } from '../../domain/ports/repositories/order.repository.js';
 import type { OrderRepository } from '../../domain/ports/repositories/order.repository.js';
-import { PAYMENTS_PORT } from '../../domain/ports/services/payments.port.js';
+import type { LoggerPort } from '../../domain/ports/services/logger.port.js';
 import type { PaymentRecord, PaymentsPort } from '../../domain/ports/services/payments.port.js';
-import { PRODUCT_STOCK_PORT } from '../../domain/ports/services/product-stock.port.js';
 import type { ProductStockPort } from '../../domain/ports/services/product-stock.port.js';
 
-@Injectable()
 export class CheckoutUseCase {
-  private readonly logger = new Logger(CheckoutUseCase.name);
-
   constructor(
-    @Inject(CART_REPOSITORY)
     private readonly cartRepository: CartRepository,
-    @Inject(ORDER_REPOSITORY)
     private readonly orderRepository: OrderRepository,
-    @Inject(PRODUCT_STOCK_PORT)
     private readonly productStock: ProductStockPort,
-    @Inject(PAYMENTS_PORT)
     private readonly payments: PaymentsPort,
+    private readonly logger: LoggerPort = console,
   ) {}
 
   async execute(usuarioId: string): Promise<ReturnType<Order['toJSON']> & { pago?: PaymentRecord }> {

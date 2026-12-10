@@ -1,18 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { OrderAccessDeniedError, OrderNotFoundError } from '../../domain/entities/order.entity.js';
-import { ORDER_REPOSITORY } from '../../domain/ports/repositories/order.repository.js';
+import { OrderNotFoundError } from '../../domain/aggregates/order.aggregate.js';
 import type { OrderRepository } from '../../domain/ports/repositories/order.repository.js';
-import { PAYMENTS_PORT } from '../../domain/ports/services/payments.port.js';
 import type { PaymentMethod, PaymentResult, PaymentsPort } from '../../domain/ports/services/payments.port.js';
-import { PRODUCT_STOCK_PORT } from '../../domain/ports/services/product-stock.port.js';
 import type { ProductStockPort } from '../../domain/ports/services/product-stock.port.js';
 
-@Injectable()
 export class ConfirmTestPaymentUseCase {
   constructor(
-    @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
-    @Inject(PAYMENTS_PORT) private readonly payments: PaymentsPort,
-    @Inject(PRODUCT_STOCK_PORT) private readonly catalog: ProductStockPort,
+    private readonly orders: OrderRepository,
+    private readonly payments: PaymentsPort,
+    private readonly catalog: ProductStockPort,
   ) {}
 
   async execute(
@@ -24,7 +19,7 @@ export class ConfirmTestPaymentUseCase {
   ) {
     const order = await this.orders.findById(pedidoId);
     if (!order) throw new OrderNotFoundError();
-    if (!order.isOwnedBy(usuarioId)) throw new OrderAccessDeniedError();
+    order.assertOwnedBy(usuarioId);
     if (order.estado !== 'pendiente') {
       const pago = await this.payments.findByOrderId(order.id);
       return {

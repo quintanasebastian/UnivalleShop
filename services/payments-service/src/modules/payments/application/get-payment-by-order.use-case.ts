@@ -1,10 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { PAYMENT_REPOSITORY, PaymentNotFoundError } from '../domain/payment.js';
+import { PaymentNotFoundError } from '../domain/payment.js';
 import type { PaymentRepository } from '../domain/payment.js';
 
-@Injectable()
 export class GetPaymentByOrder {
-  constructor(@Inject(PAYMENT_REPOSITORY) private readonly repository: PaymentRepository) {}
+  constructor(private readonly repository: PaymentRepository) {}
 
   async execute(pedidoId: string) {
     const payment = await this.repository.findByOrderId(pedidoId);

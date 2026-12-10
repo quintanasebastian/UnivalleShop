@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Schema } from 'mongoose';
 import type { Model } from 'mongoose';
-import type { PurchaseProfile, PurchaseProfiles } from '../domain/recommendations.js';
+import { PurchaseProfile } from '../domain/recommendations.js';
+import type { PurchaseProfileData, PurchaseProfiles } from '../domain/recommendations.js';
 
-interface StoredProfile extends PurchaseProfile {
+interface StoredProfile extends PurchaseProfileData {
   _id: string;
   expiresAt: Date;
 }
@@ -31,18 +32,18 @@ export class MongoPurchaseProfiles implements PurchaseProfiles {
 
     if (!doc) return null;
 
-    return {
+    return PurchaseProfile.restore({
       orderIds: doc.orderIds ?? [],
       cartSignature: doc.cartSignature ?? '',
       quantities: doc.quantities ?? {},
       cartQuantities: doc.cartQuantities ?? {},
-    };
+    });
   }
 
   async save(userId: string, profile: PurchaseProfile): Promise<void> {
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await this.profiles
-      .updateOne({ _id: userId }, { $set: { ...profile, expiresAt } }, { upsert: true })
+      .updateOne({ _id: userId }, { $set: { ...profile.toData(), expiresAt } }, { upsert: true })
       .exec();
   }
 }

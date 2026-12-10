@@ -1,17 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-
-import { Cart } from '../../domain/entities/cart.entity.js';
-import { CART_REPOSITORY } from '../../domain/ports/repositories/cart.repository.js';
+import { Cart } from '../../domain/aggregates/cart.aggregate.js';
 import type { CartRepository } from '../../domain/ports/repositories/cart.repository.js';
-import { PRODUCT_STOCK_PORT } from '../../domain/ports/services/product-stock.port.js';
 import type { ProductStockPort } from '../../domain/ports/services/product-stock.port.js';
 
-@Injectable()
 export class GetCartUseCase {
   constructor(
-    @Inject(CART_REPOSITORY)
     private readonly cartRepository: CartRepository,
-    @Inject(PRODUCT_STOCK_PORT)
     private readonly catalog: ProductStockPort,
   ) {}
 
@@ -40,21 +33,10 @@ export class GetCartUseCase {
       }
     }
 
-    if (imagesByProduct.size === 0) {
+    if (!existing.hydrateMissingImages(imagesByProduct)) {
       return existing;
     }
 
-    const hydrated = Cart.create({
-      id: existing.id,
-      usuarioId: existing.usuarioId,
-      items: existing.items.map((item) =>
-        item.imagen ? item.toData() : item.withImage(imagesByProduct.get(item.productoId)).toData(),
-      ),
-      estado: existing.estado,
-      createdAt: existing.createdAt,
-      updatedAt: existing.updatedAt,
-    });
-
-    return this.cartRepository.save(hydrated);
+    return this.cartRepository.save(existing);
   }
 }

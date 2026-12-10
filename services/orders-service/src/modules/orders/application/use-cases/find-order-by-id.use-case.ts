@@ -1,12 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
-
-import {
-  OrderAccessDeniedError,
-  OrderNotFoundError,
-} from '../../domain/entities/order.entity.js';
-import { ORDER_REPOSITORY } from '../../domain/ports/repositories/order.repository.js';
+import { OrderNotFoundError } from '../../domain/aggregates/order.aggregate.js';
 import type { OrderRepository } from '../../domain/ports/repositories/order.repository.js';
-import { PAYMENTS_PORT } from '../../domain/ports/services/payments.port.js';
 import type { PaymentsPort } from '../../domain/ports/services/payments.port.js';
 
 export interface FindOrderByIdInput {
@@ -14,12 +7,9 @@ export interface FindOrderByIdInput {
   id: string;
 }
 
-@Injectable()
 export class FindOrderByIdUseCase {
   constructor(
-    @Inject(ORDER_REPOSITORY)
     private readonly orderRepository: OrderRepository,
-    @Inject(PAYMENTS_PORT)
     private readonly payments: PaymentsPort,
   ) {}
 
@@ -30,9 +20,7 @@ export class FindOrderByIdUseCase {
       throw new OrderNotFoundError();
     }
 
-    if (!order.isOwnedBy(input.usuarioId)) {
-      throw new OrderAccessDeniedError();
-    }
+    order.assertOwnedBy(input.usuarioId);
 
     const pago = await this.payments.findByOrderId(order.id);
     return {

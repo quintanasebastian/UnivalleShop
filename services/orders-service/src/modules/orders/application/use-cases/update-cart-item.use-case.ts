@@ -1,7 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
-
-import { CartNotFoundError } from '../../domain/entities/cart.entity.js';
-import { CART_REPOSITORY } from '../../domain/ports/repositories/cart.repository.js';
+import { CartNotFoundError } from '../../domain/aggregates/cart.aggregate.js';
 import type { CartRepository } from '../../domain/ports/repositories/cart.repository.js';
 
 export interface UpdateCartItemInput {
@@ -10,12 +7,8 @@ export interface UpdateCartItemInput {
   cantidad: number;
 }
 
-@Injectable()
 export class UpdateCartItemUseCase {
-  constructor(
-    @Inject(CART_REPOSITORY)
-    private readonly cartRepository: CartRepository,
-  ) {}
+  constructor(private readonly cartRepository: CartRepository) {}
 
   async execute(input: UpdateCartItemInput) {
     const cart = await this.cartRepository.findActiveByUser(input.usuarioId);

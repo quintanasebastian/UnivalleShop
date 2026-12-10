@@ -5,12 +5,12 @@ import { Model, Types } from 'mongoose';
 import {
   Product,
   ProductNotFoundError,
-} from '../../domain/entities/product.entity.js';
+} from '../../domain/aggregates/product.aggregate.js';
 
 import type {
   ProductCategory,
   ProductData,
-} from '../../domain/entities/product.entity.js';
+} from '../../domain/aggregates/product.aggregate.js';
 
 import type { ProductRepository } from '../../domain/ports/repositories/product.repository.js';
 

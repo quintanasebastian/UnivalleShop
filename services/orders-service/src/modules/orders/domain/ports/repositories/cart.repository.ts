@@ -1,4 +1,4 @@
-import type { Cart } from '../../entities/cart.entity.js';
+import type { Cart } from '../../aggregates/cart.aggregate.js';
 
 export interface CartRepository {
   findActiveByUser(usuarioId: string): Promise<Cart | null>;

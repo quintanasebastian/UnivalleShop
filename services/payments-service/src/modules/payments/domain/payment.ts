@@ -1,20 +1,25 @@
-export const PAYMENT_METHODS = ['tarjeta', 'pse', 'nequi', 'efectivo', 'simulado'] as const;
-export const PAYMENT_RESULTS = ['aprobado', 'rechazado'] as const;
-export const PAYMENT_STATUSES = ['pendiente', 'aprobado', 'rechazado'] as const;
+import type {
+  Payment,
+  PaymentMethod,
+  PaymentResult,
+} from './aggregates/payment.aggregate.js';
 
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-export type PaymentResult = (typeof PAYMENT_RESULTS)[number];
-export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
-
-export interface Payment {
-  pedidoId: string;
-  montoCentavos: number;
-  estado: PaymentStatus;
-  resultado?: PaymentResult;
-  metodo: PaymentMethod;
-  referencia: string;
-  detalle?: string;
-}
+export {
+  PAYMENT_METHODS,
+  PAYMENT_RESULTS,
+  PAYMENT_STATUSES,
+  Payment,
+  PaymentAggregate,
+  PaymentAmountConflictError,
+  PaymentNotFoundError,
+  buildPaymentReference,
+} from './aggregates/payment.aggregate.js';
+export type {
+  PaymentData,
+  PaymentMethod,
+  PaymentResult,
+  PaymentStatus,
+} from './aggregates/payment.aggregate.js';
 
 export interface CreatePaymentIntentInput {
   pedidoId: string;
@@ -39,10 +44,3 @@ export interface PaymentRepository {
 }
 
 export const PAYMENT_REPOSITORY = Symbol('PAYMENT_REPOSITORY');
-
-export class PaymentAmountConflictError extends Error {}
-export class PaymentNotFoundError extends Error {}
-
-export function buildPaymentReference(pedidoId: string): string {
-  return `PAY-${pedidoId.slice(-6).toUpperCase()}`;
-}

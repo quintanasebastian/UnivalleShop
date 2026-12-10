@@ -1,7 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
-
-import { CartNotFoundError } from '../../domain/entities/cart.entity.js';
-import { CART_REPOSITORY } from '../../domain/ports/repositories/cart.repository.js';
+import { CartNotFoundError } from '../../domain/aggregates/cart.aggregate.js';
 import type { CartRepository } from '../../domain/ports/repositories/cart.repository.js';
 
 export interface RemoveCartItemInput {
@@ -9,12 +6,8 @@ export interface RemoveCartItemInput {
   productoId: string;
 }
 
-@Injectable()
 export class RemoveCartItemUseCase {
-  constructor(
-    @Inject(CART_REPOSITORY)
-    private readonly cartRepository: CartRepository,
-  ) {}
+  constructor(private readonly cartRepository: CartRepository) {}
 
   async execute(input: RemoveCartItemInput) {
     const cart = await this.cartRepository.findActiveByUser(input.usuarioId);

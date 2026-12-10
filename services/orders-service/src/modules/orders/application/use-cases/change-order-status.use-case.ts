@@ -1,13 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
-
-import {
-  OrderAccessDeniedError,
-  OrderNotFoundError,
-} from '../../domain/entities/order.entity.js';
-import type { OrderStatus } from '../../domain/entities/order.entity.js';
-import { ORDER_REPOSITORY } from '../../domain/ports/repositories/order.repository.js';
+import { OrderNotFoundError } from '../../domain/aggregates/order.aggregate.js';
+import type { OrderStatus } from '../../domain/aggregates/order.aggregate.js';
 import type { OrderRepository } from '../../domain/ports/repositories/order.repository.js';
-
 import { ConfirmTestPaymentUseCase } from './confirm-test-payment.use-case.js';
 
 export interface ChangeOrderStatusInput {
@@ -16,10 +9,8 @@ export interface ChangeOrderStatusInput {
   estado: OrderStatus;
 }
 
-@Injectable()
 export class ChangeOrderStatusUseCase {
   constructor(
-    @Inject(ORDER_REPOSITORY)
     private readonly orderRepository: OrderRepository,
     private readonly confirmTestPayment: ConfirmTestPaymentUseCase,
   ) {}
@@ -31,13 +22,13 @@ export class ChangeOrderStatusUseCase {
       throw new OrderNotFoundError();
     }
 
-    if (!order.isOwnedBy(input.usuarioId)) {
-      throw new OrderAccessDeniedError();
-    }
+    order.assertOwnedBy(input.usuarioId);
 
     if (order.estado === 'pendiente' && input.estado !== 'pendiente') {
       return this.confirmTestPayment.execute(
-        input.usuarioId, input.id, input.estado === 'confirmado' ? 'aprobado' : 'rechazado',
+        input.usuarioId,
+        input.id,
+        input.estado === 'confirmado' ? 'aprobado' : 'rechazado',
       );
     }
 

@@ -1,6 +1,7 @@
-import { Cart } from './cart.entity.js';
-import { OrderItem } from './order-item.entity.js';
-import type { OrderItemData } from './order-item.entity.js';
+import { OrderItem } from '../entities/order-item.entity.js';
+import type { OrderItemData } from '../entities/order-item.entity.js';
+import { AggregateRoot } from './aggregate-root.js';
+import { Cart } from './cart.aggregate.js';
 
 export const ORDER_STATUSES = ['pendiente', 'confirmado', 'cancelado'] as const;
 
@@ -25,7 +26,11 @@ function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-export class Order {
+/**
+ * Aggregate Root del Pedido.
+ * Controla la consistencia de sus líneas de pedido, totales, propiedad y máquina de estados.
+ */
+export class Order extends AggregateRoot {
   private constructor(
     public readonly id: string,
     public readonly usuarioId: string,
@@ -33,7 +38,9 @@ export class Order {
     public estado: OrderStatus,
     public readonly createdAt: Date,
     public updatedAt: Date,
-  ) {}
+  ) {
+    super();
+  }
 
   get items(): OrderItem[] {
     return [...this._items];
@@ -73,7 +80,7 @@ export class Order {
       );
     }
 
-    return new Order(
+    const order = new Order(
       data.id,
       data.usuarioId.trim(),
       items,
@@ -81,6 +88,15 @@ export class Order {
       data.createdAt,
       data.updatedAt,
     );
+
+    if (!data.id) {
+      order.recordEvent('orders.order_created', {
+        usuarioId: order.usuarioId,
+        total: order.total,
+      });
+    }
+
+    return order;
   }
 
   toJSON() {
@@ -120,6 +136,12 @@ export class Order {
     return this.usuarioId === usuarioId;
   }
 
+  assertOwnedBy(usuarioId: string): void {
+    if (!this.isOwnedBy(usuarioId)) {
+      throw new OrderAccessDeniedError();
+    }
+  }
+
   changeStatus(next: OrderStatus): void {
     if (!ALLOWED_TRANSITIONS[this.estado].includes(next)) {
       throw new InvalidOrderStatusError(
@@ -127,10 +149,18 @@ export class Order {
       );
     }
 
+    const previous = this.estado;
     this.estado = next;
     this.updatedAt = new Date();
+    this.recordEvent('orders.order_status_changed', {
+      orderId: this.id,
+      previous,
+      next,
+    });
   }
 }
+
+export { Order as OrderAggregate };
 
 export class InvalidOrderError extends Error {
   constructor(message: string) {

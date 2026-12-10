@@ -1,4 +1,4 @@
-import { User, UpdateUserData } from '../../entities/user-entity.js';
+import { User, UpdateUserData } from '../../aggregates/user.aggregate.js';
 
 export interface UserRepository {
   save(user: User): Promise<User>;

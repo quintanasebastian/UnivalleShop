@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
-import { ORDER_STATUSES } from '../../domain/entities/order.entity.js';
-import type { OrderStatus } from '../../domain/entities/order.entity.js';
+import { ORDER_STATUSES } from '../../domain/aggregates/order.aggregate.js';
+import type { OrderStatus } from '../../domain/aggregates/order.aggregate.js';
 import {
   OrderItemSchema,
   OrderItemMongoSchema,

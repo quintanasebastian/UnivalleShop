@@ -8,6 +8,8 @@ import { CART_REPOSITORY } from '../../domain/ports/repositories/cart.repository
 import type { CartRepository } from '../../domain/ports/repositories/cart.repository.js';
 import { ORDER_REPOSITORY } from '../../domain/ports/repositories/order.repository.js';
 import type { OrderRepository } from '../../domain/ports/repositories/order.repository.js';
+import { PAYMENTS_PORT } from '../../domain/ports/services/payments.port.js';
+import type { PaymentRecord, PaymentsPort } from '../../domain/ports/services/payments.port.js';
 import { PRODUCT_STOCK_PORT } from '../../domain/ports/services/product-stock.port.js';
 import type { ProductStockPort } from '../../domain/ports/services/product-stock.port.js';
 
@@ -22,9 +24,11 @@ export class CheckoutUseCase {
     private readonly orderRepository: OrderRepository,
     @Inject(PRODUCT_STOCK_PORT)
     private readonly productStock: ProductStockPort,
+    @Inject(PAYMENTS_PORT)
+    private readonly payments: PaymentsPort,
   ) {}
 
-  async execute(usuarioId: string): Promise<Order> {
+  async execute(usuarioId: string): Promise<ReturnType<Order['toJSON']> & { pago?: PaymentRecord }> {
     const cart = await this.cartRepository.findActiveByUser(usuarioId);
 
     if (!cart) {
@@ -43,7 +47,12 @@ export class CheckoutUseCase {
         const product = await this.productStock.decreaseStock(item.productoId, item.cantidad);
         reserved.push(item);
         if (product.estado === false) throw new ProductStockError('El producto ya no está disponible.');
-        confirmedItems.push({ ...item.toData(), nombre: product.nombre, precioUnitario: product.precio });
+        confirmedItems.push({
+          ...item.toData(),
+          nombre: product.nombre,
+          precioUnitario: product.precio,
+          imagen: product.imagen ?? item.imagen,
+        });
       }
 
       // 2. Persistir el pedido en estado pendiente en nuestra propia BD.
@@ -52,7 +61,20 @@ export class CheckoutUseCase {
       // 3. Cerrar el carrito solo cuando el pedido ya existe.
       await this.cartRepository.delete(cart.id);
 
-      return savedOrder;
+      // 4. Iniciar la orden de pago simulada en Payments Service para llevar al usuario directo a pagar.
+      let pago: PaymentRecord | undefined;
+      try {
+        pago = await this.payments.initiate(savedOrder.id, Math.round(savedOrder.total * 100));
+      } catch (paymentError) {
+        this.logger.warn(
+          `No se pudo pre-iniciar el intento de pago para ${savedOrder.id}: ${String(paymentError)}`,
+        );
+      }
+
+      return {
+        ...savedOrder.toJSON(),
+        ...(pago ? { pago } : {}),
+      };
     } catch (error) {
       // Si el pedido llegó a guardarse pero no se pudo cerrar el carrito,
       // se elimina para no dejar un pedido duplicado/inconsistente.

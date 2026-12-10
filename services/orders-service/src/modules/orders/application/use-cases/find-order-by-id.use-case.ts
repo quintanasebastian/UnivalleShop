@@ -6,6 +6,8 @@ import {
 } from '../../domain/entities/order.entity.js';
 import { ORDER_REPOSITORY } from '../../domain/ports/repositories/order.repository.js';
 import type { OrderRepository } from '../../domain/ports/repositories/order.repository.js';
+import { PAYMENTS_PORT } from '../../domain/ports/services/payments.port.js';
+import type { PaymentsPort } from '../../domain/ports/services/payments.port.js';
 
 export interface FindOrderByIdInput {
   usuarioId: string;
@@ -17,6 +19,8 @@ export class FindOrderByIdUseCase {
   constructor(
     @Inject(ORDER_REPOSITORY)
     private readonly orderRepository: OrderRepository,
+    @Inject(PAYMENTS_PORT)
+    private readonly payments: PaymentsPort,
   ) {}
 
   async execute(input: FindOrderByIdInput) {
@@ -30,6 +34,10 @@ export class FindOrderByIdUseCase {
       throw new OrderAccessDeniedError();
     }
 
-    return order;
+    const pago = await this.payments.findByOrderId(order.id);
+    return {
+      ...order.toJSON(),
+      ...(pago ? { pago } : {}),
+    };
   }
 }

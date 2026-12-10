@@ -12,6 +12,7 @@ export interface AddItemToCartInput {
   usuarioId: string;
   productoId: string;
   cantidad: number;
+  imagen?: string;
 }
 
 @Injectable()
@@ -32,6 +33,7 @@ export class AddItemToCartUseCase {
       nombre: product.nombre,
       precioUnitario: product.precio,
       cantidad: input.cantidad,
+      imagen: product.imagen ?? input.imagen,
     });
 
     const cart = await this.getCartUseCase.execute(input.usuarioId);

@@ -1,0 +1,262 @@
+.pago-encabezado {
+  margin-bottom: 20px;
+}
+
+.pago-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--rojo-oscuro, #841f1c);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pago-volver:hover {
+  text-decoration: underline;
+}
+
+.pago-pasos {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.pago-bloque {
+  background: #fff;
+  border: 1px solid var(--borde, #e0e1e5);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 15px #11111108;
+  display: grid;
+  gap: 14px;
+}
+
+.pago-bloque h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--rojo-oscuro, #841f1c);
+}
+
+.pago-items {
+  display: grid;
+  gap: 10px;
+}
+
+.pago-items .pedido-linea {
+  box-shadow: none;
+  background: #fafafa;
+}
+
+.pago-opciones {
+  display: grid;
+  gap: 10px;
+}
+
+.pago-opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--borde, #e0e1e5);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.pago-opcion:hover {
+  border-color: var(--rojo, #c20e1a);
+}
+
+.pago-opcion.seleccionada {
+  border-color: var(--rojo, #c20e1a);
+  background: #fdf5f6;
+}
+
+.pago-opcion input[type='radio'] {
+  accent-color: var(--rojo, #c20e1a);
+  flex: none;
+}
+
+.pago-opcion-icono {
+  color: var(--rojo, #c20e1a);
+  flex: none;
+}
+
+.pago-opcion-texto {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pago-opcion-texto strong {
+  color: #242424;
+  font-size: 0.96rem;
+}
+
+.pago-opcion-texto span {
+  color: var(--gris, #636363);
+  font-size: 0.85rem;
+}
+
+.pago-direccion-bloque {
+  display: grid;
+  gap: 8px;
+}
+
+.pago-direccion-fila {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.pago-direccion-fila input {
+  flex: 1;
+  min-width: 0;
+}
+
+.pago-ubicacion-btn {
+  white-space: nowrap;
+  flex: none;
+}
+
+.pago-ubicacion-aviso {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--gris, #636363);
+}
+
+.pago-tarjeta-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: 12px;
+}
+
+.pago-campo {
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #3f3f46;
+}
+
+.pago-campo input {
+  padding: 10px 12px;
+  border: 1px solid var(--borde, #e0e1e5);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.pago-campo input:focus {
+  outline: 2px solid var(--rojo-oscuro, #841f1c);
+  outline-offset: 1px;
+}
+
+.pago-resumen-sticky {
+  position: sticky;
+  top: 100px;
+}
+
+.pago-nota-segura {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--gris, #636363);
+}
+
+.pago-nota-segura svg {
+  flex: none;
+  color: #226435;
+}
+
+.pago-resultado {
+  background: #fff;
+  border: 1px solid var(--borde, #e0e1e5);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 15px #11111108;
+  display: grid;
+  gap: 20px;
+}
+
+.pago-resultado-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.pago-aprobado .pago-resultado-cabecera svg {
+  color: #226435;
+  flex: none;
+}
+
+.pago-rechazado .pago-resultado-cabecera svg {
+  color: #a11b24;
+  flex: none;
+}
+
+.pago-resultado-cabecera h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #242424;
+}
+
+.pago-resultado-cabecera p {
+  margin: 4px 0 0;
+  color: var(--gris, #636363);
+}
+
+.pago-resultado-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fafafa;
+  border-radius: 10px;
+  border: 1px solid var(--borde, #e0e1e5);
+}
+
+.pago-resultado-datos div {
+  display: grid;
+  gap: 2px;
+}
+
+.pago-resultado-datos span {
+  font-size: 0.82rem;
+  color: var(--gris, #636363);
+}
+
+.pago-resultado-productos {
+  display: grid;
+  gap: 10px;
+}
+
+.pago-resultado-productos .pedido-linea {
+  box-shadow: none;
+  background: #fafafa;
+}
+
+.pago-resultado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.pago-enlace-secundario {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .pago-tarjeta-campos,
+  .pago-direccion-fila {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+}

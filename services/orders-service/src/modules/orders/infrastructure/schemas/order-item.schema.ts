@@ -18,6 +18,9 @@ export class OrderItemSchema {
 
   @Prop({ required: true, min: 0 })
   subtotal!: number;
+
+  @Prop({ required: false, trim: true, maxlength: 2048 })
+  imagen?: string;
 }
 
 export const OrderItemMongoSchema = SchemaFactory.createForClass(OrderItemSchema);

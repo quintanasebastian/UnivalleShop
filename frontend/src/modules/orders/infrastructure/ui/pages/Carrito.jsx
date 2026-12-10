@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Minus, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import './Pedidos.css';
 
 const moneda = new Intl.NumberFormat('es-CO', {
@@ -7,6 +7,32 @@ const moneda = new Intl.NumberFormat('es-CO', {
   currency: 'COP',
   maximumFractionDigits: 0,
 });
+
+function ImagenProductoLinea({ src, nombre }) {
+  const [fallo, setFallo] = useState(false);
+
+  useEffect(() => {
+    setFallo(false);
+  }, [src]);
+
+  if (!src || fallo) {
+    return (
+      <div className="pedido-linea-imagen pedido-linea-imagen-vacia" role="img" aria-label={`Sin imagen para ${nombre}`}>
+        <Package size={26} strokeWidth={1.4} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      className="pedido-linea-imagen"
+      src={src}
+      alt={nombre}
+      loading="lazy"
+      onError={() => setFallo(true)}
+    />
+  );
+}
 
 export default function Carrito({
   carrito, cargando, errorCarga, actualizarCarrito, cambiarCantidad, quitarProducto, confirmarPedido,
@@ -31,7 +57,8 @@ export default function Carrito({
     setProcesando(true);
     try {
       const pedido = await confirmarPedido();
-      window.location.assign(`/pedidos?confirmado=${encodeURIComponent(pedido.id)}`);
+      // Redirige automáticamente a la pasarela de pago al confirmar el pedido.
+      window.location.assign(`/pagar?pedido=${encodeURIComponent(pedido.id)}`);
     } catch (fallo) {
       setError(fallo.message);
       setProcesando(false);
@@ -63,6 +90,8 @@ export default function Carrito({
           <section className="pedidos-listado" aria-label="Productos del carrito">
             {carrito.items.map((item) => (
               <article className="pedido-linea" key={item.productoId}>
+                <ImagenProductoLinea src={item.imagen} nombre={item.nombre} />
+
                 <div className="pedido-linea-texto">
                   <strong>{item.nombre}</strong>
                   <span>{moneda.format(item.precioUnitario)} c/u</span>
@@ -103,13 +132,22 @@ export default function Carrito({
             ))}
           </section>
 
-          <aside className="pedido-resumen" aria-label="Resumen del pedido">
-            <h2>Resumen</h2>
-            <div><span>Subtotal</span><strong>{moneda.format(carrito.subtotal)}</strong></div>
-            <div><span>Envío</span><strong>{moneda.format(0)}</strong></div>
-            <div className="pedido-resumen-total"><span>Total</span><strong>{moneda.format(carrito.subtotal)}</strong></div>
+          <aside className="pedido-resumen" aria-label="Resumen de compra">
+            <h2>Resumen de compra</h2>
+            <div>
+              <span>Productos ({unidades})</span>
+              <strong>{moneda.format(carrito.subtotal)}</strong>
+            </div>
+            <div>
+              <span>Envío</span>
+              <strong className="pedido-envio-gratis">Gratis</strong>
+            </div>
+            <div className="pedido-resumen-total">
+              <span>Total</span>
+              <strong>{moneda.format(carrito.subtotal)}</strong>
+            </div>
             <button className="tienda-accion" type="button" disabled={procesando} onClick={confirmar}>
-              {procesando ? 'Procesando…' : 'Confirmar pedido'}
+              {procesando ? 'Preparando pago…' : 'Confirmar pedido y pagar'}
             </button>
           </aside>
         </div>

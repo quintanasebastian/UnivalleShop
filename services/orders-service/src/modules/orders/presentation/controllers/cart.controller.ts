@@ -55,6 +55,7 @@ export class CartController {
         usuarioId: this.requireUser(request),
         productoId: dto.productoId,
         cantidad: dto.cantidad,
+        imagen: dto.imagen,
       });
     } catch (error) {
       mapDomainErrorToHttp(error);

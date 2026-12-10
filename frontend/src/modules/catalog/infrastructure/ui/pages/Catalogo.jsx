@@ -68,6 +68,7 @@ function TarjetaProducto({ producto, onVer, onAgregar }) {
         nombre: producto.nombre,
         precioUnitario: producto.precio,
         cantidad: 1,
+        imagen: producto.imagen,
       });
       setPulsos((n) => n + 1);
       setEstadoCarrito('agregado');
@@ -139,6 +140,7 @@ function DetalleProducto({ producto, cargando, error, onCerrar, onAgregar }) {
         nombre: producto.nombre,
         precioUnitario: producto.precio,
         cantidad,
+        imagen: producto.imagen,
       });
       setMensaje('Producto agregado al carrito.');
     } catch (fallo) {

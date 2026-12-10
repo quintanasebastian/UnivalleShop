@@ -11,8 +11,10 @@ interface StoredProfile extends PurchaseProfile {
 
 export const purchaseProfileSchema = new Schema<StoredProfile>({
   _id: { type: String, required: true },
-  orderIds: { type: [String], required: true },
-  quantities: { type: Schema.Types.Mixed, required: true },
+  orderIds: { type: [String], required: true, default: [] },
+  cartSignature: { type: String, required: false, default: '' },
+  quantities: { type: Schema.Types.Mixed, required: true, default: {} },
+  cartQuantities: { type: Schema.Types.Mixed, required: false, default: {} },
   expiresAt: { type: Date, required: true, expires: 0 },
 });
 
@@ -21,12 +23,26 @@ export class MongoPurchaseProfiles implements PurchaseProfiles {
   constructor(@InjectModel('PurchaseProfile') private readonly profiles: Model<StoredProfile>) {}
 
   async find(userId: string): Promise<PurchaseProfile | null> {
-    return this.profiles.findOne({ _id: userId, expiresAt: { $gt: new Date() } })
-      .select('orderIds quantities').lean().exec();
+    const doc = await this.profiles
+      .findOne({ _id: userId, expiresAt: { $gt: new Date() } })
+      .select('orderIds cartSignature quantities cartQuantities')
+      .lean()
+      .exec();
+
+    if (!doc) return null;
+
+    return {
+      orderIds: doc.orderIds ?? [],
+      cartSignature: doc.cartSignature ?? '',
+      quantities: doc.quantities ?? {},
+      cartQuantities: doc.cartQuantities ?? {},
+    };
   }
 
   async save(userId: string, profile: PurchaseProfile): Promise<void> {
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    await this.profiles.updateOne({ _id: userId }, { $set: { ...profile, expiresAt } }, { upsert: true }).exec();
+    await this.profiles
+      .updateOne({ _id: userId }, { $set: { ...profile, expiresAt } }, { upsert: true })
+      .exec();
   }
 }

@@ -28,6 +28,7 @@ export class CartMongoRepositoryAdapter implements CartRepository {
       nombre: item.nombre,
       precioUnitario: item.precioUnitario,
       cantidad: item.cantidad,
+      ...(item.imagen ? { imagen: item.imagen } : {}),
     };
   }
 

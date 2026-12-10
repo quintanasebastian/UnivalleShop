@@ -254,7 +254,7 @@ body:has(.tienda-privada, .acceso) {
 .tienda-portada {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow-x: clip;
   flex: 1;
   width: 100%;
   display: grid;
@@ -529,19 +529,13 @@ body:has(.tienda-privada, .acceso) {
  * --u equivale a 1vw, pero se reduce si la altura disponible no alcanza.
  */
 @media (min-width: 1051px) {
-  /* El inicio nunca tiene scroll aquí: no se reserva la franja de la barra */
-  :root:has(.tienda-portada) {
-    scrollbar-gutter: auto;
-  }
-
   .tienda-privada:has(> .tienda-portada) {
-    height: 100svh;
-    min-height: 0;
+    min-height: 100svh;
   }
 
   .tienda-portada {
-    --u: min(1vw, calc((100svh - 82px - 2 * clamp(2rem, 4vw, 3.5rem)) / 38));
-    min-height: 0;
+    --u: min(1vw, calc((100svh - 82px - 2 * clamp(2rem, 4vw, 3.5rem)) / 42));
+    min-height: calc(100svh - 82px);
     gap: calc(4 * var(--u));
   }
 
@@ -662,4 +656,98 @@ body:has(.tienda-privada, .acceso) {
   }
 }
 
-.tienda-producto-recomendado { object-fit: contain; flex-shrink: 0; }
+.tienda-recomendaciones {
+  margin-top: 2rem;
+  width: 100%;
+}
+
+.tienda-recomendaciones h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.25rem, 1.9vw, 1.65rem);
+  font-weight: 700;
+  color: var(--rojo);
+}
+
+.tienda-recomendaciones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .9rem;
+}
+
+.tienda-recomendado-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: .85rem 1.05rem;
+  background: #ffffff;
+  border: 1px solid #eee3e4;
+  border-radius: .8rem;
+  text-decoration: none;
+  color: var(--tinta);
+  box-shadow: 0 6px 18px rgba(130, 20, 30, 0.05);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.tienda-recomendado-tarjeta:hover {
+  border-color: var(--rojo);
+  box-shadow: 0 8px 20px rgba(194, 14, 26, 0.1);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.tienda-recomendado-info {
+  display: grid;
+  gap: .15rem;
+  min-width: 0;
+}
+
+.tienda-recomendado-info strong {
+  font-size: .98rem;
+  font-weight: 700;
+  color: var(--tinta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tienda-recomendado-info small {
+  color: var(--rojo);
+  font-weight: 700;
+  font-size: .88rem;
+}
+
+.tienda-producto-recomendado {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: .5rem;
+  background: #fafafa;
+  border: 1px solid #eee3e4;
+  padding: 4px;
+}
+
+.tienda-recomendaciones-estado {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  color: var(--gris);
+  margin: 0;
+}
+
+.tienda-recomendaciones-reintentar {
+  border: 1px solid var(--rojo);
+  background: #ffffff;
+  color: var(--rojo);
+  border-radius: .5rem;
+  padding: .4rem .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .tienda-recomendaciones-grid {
+    grid-template-columns: 1fr;
+  }
+}

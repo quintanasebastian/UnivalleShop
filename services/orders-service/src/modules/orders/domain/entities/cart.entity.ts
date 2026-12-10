@@ -109,6 +109,7 @@ export class Cart {
     } else {
       this._items[index] = this._items[index].withQuantity(
         this._items[index].cantidad + item.cantidad,
+        item.imagen,
       );
     }
 

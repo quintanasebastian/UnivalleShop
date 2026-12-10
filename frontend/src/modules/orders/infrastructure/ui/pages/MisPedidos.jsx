@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Package } from 'lucide-react';
+import { CreditCard, Package } from 'lucide-react';
 import './Pedidos.css';
 
 const moneda = new Intl.NumberFormat('es-CO', {
@@ -9,7 +9,7 @@ const moneda = new Intl.NumberFormat('es-CO', {
 });
 
 const ETIQUETAS = {
-  pendiente: 'Pendiente',
+  pendiente: 'Pendiente de pago',
   confirmado: 'Confirmado',
   cancelado: 'Cancelado',
 };
@@ -20,6 +20,28 @@ function fecha(valor) {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
+}
+
+function ImagenItem({ src, nombre }) {
+  const [fallo, setFallo] = useState(false);
+
+  if (!src || fallo) {
+    return (
+      <div className="pedido-linea-imagen pedido-linea-imagen-vacia" role="img" aria-label={`Sin imagen para ${nombre}`}>
+        <Package size={24} strokeWidth={1.4} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      className="pedido-linea-imagen"
+      src={src}
+      alt={nombre}
+      loading="lazy"
+      onError={() => setFallo(true)}
+    />
+  );
 }
 
 export default function MisPedidos({ listarPedidos, verPedido, pagarPedido }) {
@@ -62,15 +84,15 @@ export default function MisPedidos({ listarPedidos, verPedido, pagarPedido }) {
     }
   }
 
-  async function simularPago(id, resultado) {
+  async function cancelarPedidoPendiente(id) {
     setPagoEnCurso(true);
     setAvisoPago('');
     setError('');
     try {
-      const actualizado = await pagarPedido(id, resultado);
-      setPedidos((lista) => lista.map((pedido) => pedido.id === id ? actualizado : pedido));
-      setDetalle((abierto) => abierto?.id === id ? actualizado : abierto);
-      setAvisoPago(actualizado.estado === 'confirmado' ? 'Pago de prueba aprobado.' : 'Pedido cancelado.');
+      const actualizado = await pagarPedido(id, { resultado: 'rechazado', metodo: 'tarjeta' });
+      setPedidos((lista) => lista.map((pedido) => (pedido.id === id ? actualizado : pedido)));
+      setDetalle((abierto) => (abierto?.id === id ? actualizado : abierto));
+      setAvisoPago('Pedido cancelado.');
     } catch (fallo) {
       setError(fallo.message);
     } finally {
@@ -85,10 +107,10 @@ export default function MisPedidos({ listarPedidos, verPedido, pagarPedido }) {
 
       {confirmado && (
         <p role="status" className="pedido-mensaje pedido-mensaje-exito">
-          Pedido creado. Su número de referencia es {confirmado.slice(-8).toUpperCase()}.
+          Pedido #{confirmado.slice(-8).toUpperCase()} actualizado correctamente.
         </p>
       )}
-      {avisoPago && <p role="status" className="pedido-mensaje">{avisoPago}</p>}
+      {avisoPago && <p role="status" className="pedido-mensaje pedido-mensaje-exito">{avisoPago}</p>}
       {error && <p role="alert" className="pedido-mensaje pedido-mensaje-error">{error}</p>}
       {cargando && <p role="status">Cargando pedidos…</p>}
 
@@ -113,20 +135,31 @@ export default function MisPedidos({ listarPedidos, verPedido, pagarPedido }) {
                   {ETIQUETAS[pedido.estado] ?? pedido.estado}
                 </span>
                 <strong className="pedido-total">{moneda.format(pedido.total)}</strong>
-                <button
-                  type="button"
-                  className="boton-rojo"
-                  disabled={cargandoDetalle && detalleId === pedido.id}
-                  onClick={() => {
-                    if (detalleId === pedido.id) {
-                      setDetalleId(null); // Cierra el detalle si ya está abierto
-                    } else {
-                      abrirDetalle(pedido.id);
-                    }
-                  }}
-                >
-                  {detalleId === pedido.id && !cargandoDetalle ? 'Ocultar detalle' : 'Ver detalle'}
-                </button>
+                <div className="pedido-acciones-cabecera">
+                  {pedido.estado === 'pendiente' && (
+                    <a
+                      className="boton-rojo"
+                      href={`/pagar?pedido=${encodeURIComponent(pedido.id)}`}
+                    >
+                      <CreditCard size={16} aria-hidden="true" />
+                      Pagar ahora
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="boton-rojo"
+                    disabled={cargandoDetalle && detalleId === pedido.id}
+                    onClick={() => {
+                      if (detalleId === pedido.id) {
+                        setDetalleId('');
+                      } else {
+                        abrirDetalle(pedido.id);
+                      }
+                    }}
+                  >
+                    {detalleId === pedido.id && !cargandoDetalle ? 'Ocultar detalle' : 'Ver detalle'}
+                  </button>
+                </div>
               </div>
 
               {detalleId === pedido.id && (
@@ -136,6 +169,7 @@ export default function MisPedidos({ listarPedidos, verPedido, pagarPedido }) {
                     <>
                       {detalle.items.map((item) => (
                         <div className="pedido-linea" key={item.productoId}>
+                          <ImagenItem src={item.imagen} nombre={item.nombre} />
                           <div className="pedido-linea-texto">
                             <strong>{item.nombre}</strong>
                             <span>{item.cantidad} × {moneda.format(item.precioUnitario)}</span>
@@ -147,14 +181,29 @@ export default function MisPedidos({ listarPedidos, verPedido, pagarPedido }) {
                         <span>Subtotal</span><strong>{moneda.format(detalle.subtotal)}</strong>
                         <span>Total</span><strong>{moneda.format(detalle.total)}</strong>
                       </div>
+                      {detalle.pago && (
+                        <p className="pedido-pago-info">
+                          Referencia de pago: <strong>{detalle.pago.referencia}</strong> · Método: {detalle.pago.metodo}
+                        </p>
+                      )}
                       {detalle.estado === 'pendiente' && (
                         <div className="pedido-pago-prueba">
-                          <strong>Pago de prueba</strong>
+                          <strong>Pago pendiente</strong>
                           <div>
-                            <button className="boton-rojo" type="button" disabled={pagoEnCurso}
-                              onClick={() => simularPago(pedido.id, 'aprobado')}>Simular aprobación</button>
-                            <button className="boton-rojo" type="button" disabled={pagoEnCurso}
-                              onClick={() => simularPago(pedido.id, 'rechazado')}>Simular rechazo</button>
+                            <a
+                              className="boton-rojo"
+                              href={`/pagar?pedido=${encodeURIComponent(pedido.id)}`}
+                            >
+                              Ir a pagar y finalizar
+                            </a>
+                            <button
+                              className="boton-secundario"
+                              type="button"
+                              disabled={pagoEnCurso}
+                              onClick={() => cancelarPedidoPendiente(pedido.id)}
+                            >
+                              Cancelar pedido
+                            </button>
                           </div>
                         </div>
                       )}

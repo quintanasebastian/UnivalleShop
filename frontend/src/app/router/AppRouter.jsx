@@ -6,6 +6,7 @@ import RegisterPage from '../../modules/users/infrastructure/ui/pages/RegisterPa
 import AreaPrivada from '../../modules/users/infrastructure/ui/pages/AreaPrivada.jsx';
 import Carrito from '../../modules/orders/infrastructure/ui/pages/Carrito.jsx';
 import MisPedidos from '../../modules/orders/infrastructure/ui/pages/MisPedidos.jsx';
+import PagoPedido from '../../modules/payments/infrastructure/ui/pages/PagoPedido.jsx';
 
 const paginasPrivadas = {
   '/inicio': ({ perfil, services }) => <Inicio perfil={perfil} obtenerRecomendaciones={services.recommendations} />,
@@ -20,6 +21,13 @@ const paginasPrivadas = {
   ),
   '/pedidos': ({ services }) => (
     <MisPedidos listarPedidos={services.listOrders} verPedido={services.orderDetail} pagarPedido={services.payOrder} />
+  ),
+  '/pagar': ({ services, search }) => (
+    <PagoPedido
+      pedidoId={new URLSearchParams(search).get('pedido') ?? ''}
+      verPedido={services.orderDetail}
+      pagarPedido={services.payOrder}
+    />
   ),
   '/carrito': ({ services, estadoCarrito, actualizarCarrito }) => (
     <Carrito

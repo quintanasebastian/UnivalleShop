@@ -6,6 +6,7 @@ export interface CatalogProduct {
   nombre: string;
   precio: number;
   estado: boolean;
+  imagen?: string;
 }
 
 export interface ProductStockPort {

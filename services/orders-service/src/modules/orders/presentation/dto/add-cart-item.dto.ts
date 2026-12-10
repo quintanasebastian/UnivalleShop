@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   IsInt,
   IsNumber,
+  IsOptional,
   IsString,
   Max,
   MaxLength,
@@ -32,4 +33,9 @@ export class AddCartItemDto {
   @Min(1)
   @Max(MAX_ITEM_QUANTITY)
   cantidad!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  imagen?: string;
 }

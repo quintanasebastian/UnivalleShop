@@ -75,7 +75,13 @@ export class OrdersController {
   @HttpCode(200)
   async pay(@Req() request: Request, @Param('id') id: string, @Body() dto: ConfirmTestPaymentDto) {
     try {
-      return await this.confirmTestPayment.execute(this.requireUser(request), id, dto.resultado);
+      return await this.confirmTestPayment.execute(
+        this.requireUser(request),
+        id,
+        dto.resultado,
+        dto.metodo,
+        dto.detalle,
+      );
     } catch (error) {
       mapDomainErrorToHttp(error);
     }

@@ -5,6 +5,7 @@ export interface OrderItemData {
   nombre: string;
   precioUnitario: number;
   cantidad: number;
+  imagen?: string;
 }
 
 function roundCurrency(value: number): number {
@@ -17,6 +18,7 @@ export class OrderItem {
     public readonly nombre: string,
     public readonly precioUnitario: number,
     public readonly cantidad: number,
+    public readonly imagen?: string,
   ) {}
 
   static create(data: OrderItemData): OrderItem {
@@ -28,11 +30,14 @@ export class OrderItem {
       );
     }
 
+    const imagen = data.imagen?.trim() || undefined;
+
     const item = new OrderItem(
       data.productoId.trim(),
       data.nombre.trim(),
       roundCurrency(data.precioUnitario),
       data.cantidad,
+      imagen,
     );
 
     item.validate();
@@ -44,8 +49,18 @@ export class OrderItem {
     return roundCurrency(this.precioUnitario * this.cantidad);
   }
 
-  withQuantity(cantidad: number): OrderItem {
-    return OrderItem.create({ ...this.toData(), cantidad });
+  withQuantity(cantidad: number, imagen?: string): OrderItem {
+    return OrderItem.create({
+      ...this.toData(),
+      cantidad,
+      imagen: imagen?.trim() || this.imagen,
+    });
+  }
+
+  withImage(imagen?: string): OrderItem {
+    const normalized = imagen?.trim() || undefined;
+    if (!normalized) return this;
+    return OrderItem.create({ ...this.toData(), imagen: normalized });
   }
 
   toData(): OrderItemData {
@@ -54,6 +69,7 @@ export class OrderItem {
       nombre: this.nombre,
       precioUnitario: this.precioUnitario,
       cantidad: this.cantidad,
+      ...(this.imagen ? { imagen: this.imagen } : {}),
     };
   }
 
@@ -81,6 +97,12 @@ export class OrderItem {
     ) {
       throw new InvalidOrderItemError(
         `La cantidad debe ser un entero entre 1 y ${MAX_ITEM_QUANTITY}.`,
+      );
+    }
+
+    if (this.imagen !== undefined && this.imagen.length > 2048) {
+      throw new InvalidOrderItemError(
+        'La URL de la imagen del producto no puede superar los 2048 caracteres.',
       );
     }
   }

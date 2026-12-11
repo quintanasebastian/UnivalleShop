@@ -9,7 +9,13 @@ import MisPedidos from '../../modules/orders/infrastructure/ui/pages/MisPedidos.
 import PagoPedido from '../../modules/payments/infrastructure/ui/pages/PagoPedido.jsx';
 
 const paginasPrivadas = {
-  '/inicio': ({ perfil, services }) => <Inicio perfil={perfil} obtenerRecomendaciones={services.recommendations} />,
+  '/inicio': ({ perfil, services, actualizarCarrito }) => (
+    <Inicio
+      perfil={perfil}
+      obtenerRecomendaciones={services.recommendations}
+      agregarAlCarrito={async (producto) => actualizarCarrito(await services.addToCart(producto))}
+    />
+  ),
   '/catalogo': ({ services, search, actualizarCarrito }) => (
     <Catalogo
       categoriaInicial={new URLSearchParams(search).get('categoria')}

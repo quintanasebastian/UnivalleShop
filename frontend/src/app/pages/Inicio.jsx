@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Headphones, Laptop, NotebookPen, Package, UserRound } from 'lucide-react';
+import { ArrowRight, Check, Headphones, Laptop, NotebookPen, Package, ShoppingCart, UserRound } from 'lucide-react';
 
 const categorias = [
   ['tecnologia', 'Tecnología', 'Para tus clases y proyectos', Laptop],
@@ -7,37 +7,93 @@ const categorias = [
   ['accesorios', 'Accesorios', 'Para acompañarte cada día', Headphones],
 ];
 
+const nombresCategoria = Object.fromEntries(categorias.map(([valor, nombre]) => [valor, nombre]));
+
 const moneda = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',
   maximumFractionDigits: 0,
 });
 
-function ImagenRecomendada({ src, nombre }) {
+function ImagenRecomendada({ src }) {
   const [fallo, setFallo] = useState(false);
 
   if (!src || fallo) {
-    return (
-      <span className="tienda-categoria-icono" aria-hidden="true">
-        <Package />
-      </span>
-    );
+    return <Package className="tienda-recomendado-sin-imagen" aria-hidden="true" />;
   }
 
+  return <img src={src} alt="" width="160" height="160" loading="lazy" onError={() => setFallo(true)} />;
+}
+
+function TarjetaRecomendada({ producto, agregarAlCarrito }) {
+  const [estado, setEstado] = useState('');
+  const id = producto.id ?? producto._id;
+  const disponible = producto.stock === undefined || producto.stock > 0;
+  const enlace = `/catalogo?producto=${encodeURIComponent(id)}`;
+
+  useEffect(() => {
+    if (estado !== 'agregado' && estado !== 'error') return undefined;
+    const temporizador = setTimeout(() => setEstado(''), 1200);
+    return () => clearTimeout(temporizador);
+  }, [estado]);
+
+  async function agregar() {
+    setEstado('agregando');
+    try {
+      await agregarAlCarrito({
+        productoId: id,
+        nombre: producto.nombre,
+        precioUnitario: producto.precio,
+        cantidad: 1,
+        imagen: producto.imagen,
+      });
+      setEstado('agregado');
+    } catch {
+      setEstado('error');
+    }
+  }
+
+  const etiqueta = !disponible
+    ? 'Producto agotado'
+    : estado === 'error'
+      ? 'No se pudo agregar, intenta de nuevo'
+      : `Agregar ${producto.nombre} al carrito`;
+
   return (
-    <img
-      className="tienda-producto-recomendado"
-      src={src}
-      alt=""
-      width="48"
-      height="48"
-      loading="lazy"
-      onError={() => setFallo(true)}
-    />
+    <article className="tienda-recomendado-tarjeta">
+      <a className="tienda-recomendado-imagen" href={enlace} tabIndex={-1} aria-hidden="true">
+        <ImagenRecomendada src={producto.imagen} />
+      </a>
+      <div className="tienda-recomendado-cuerpo">
+        {nombresCategoria[producto.categoria] && (
+          <span className="tienda-recomendado-categoria">{nombresCategoria[producto.categoria]}</span>
+        )}
+        <a className="tienda-recomendado-nombre" href={enlace} title={producto.nombre}>
+          {producto.nombre}
+        </a>
+        {producto.descripcion && <p className="tienda-recomendado-descripcion">{producto.descripcion}</p>}
+        <div className="tienda-recomendado-pie">
+          <strong>{moneda.format(producto.precio)}</strong>
+          {agregarAlCarrito && (
+            <button
+              type="button"
+              className={`tienda-recomendado-carrito ${estado}`}
+              onClick={agregar}
+              disabled={!disponible || estado === 'agregando'}
+              aria-label={etiqueta}
+              title={etiqueta}
+            >
+              {estado === 'agregado' ? <Check aria-hidden="true" /> : <ShoppingCart aria-hidden="true" />}
+              {!disponible ? 'Agotado' : estado === 'agregado' ? 'Agregado' : 'Agregar'}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
 
-export default function Inicio({ perfil, obtenerRecomendaciones }) {
+export default function Inicio({ perfil, obtenerRecomendaciones, agregarAlCarrito }) {
   const [recomendaciones, setRecomendaciones] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
@@ -110,50 +166,6 @@ export default function Inicio({ perfil, obtenerRecomendaciones }) {
             ))}
           </div>
         </section>
-
-        <section className="tienda-recomendaciones" aria-labelledby="titulo-recomendaciones">
-          <h2 id="titulo-recomendaciones">Recomendaciones para ti</h2>
-
-          {cargando && <p className="tienda-recomendaciones-estado" role="status">Buscando recomendaciones para ti…</p>}
-
-          {!cargando && error && (
-            <div className="tienda-recomendaciones-estado">
-              <p>No pudimos cargar tus recomendaciones en este momento.</p>
-              <button
-                type="button"
-                className="tienda-recomendaciones-reintentar"
-                onClick={() => setRecargar((n) => n + 1)}
-              >
-                Reintentar
-              </button>
-            </div>
-          )}
-
-          {!cargando && !error && recomendaciones.length === 0 && (
-            <p className="tienda-recomendaciones-estado">
-              Agrega productos al carrito o explora el <a href="/catalogo">catálogo</a> para ver sugerencias.
-            </p>
-          )}
-
-          {!cargando && !error && recomendaciones.length > 0 && (
-            <div className="tienda-recomendaciones-grid">
-              {recomendaciones.map((producto) => (
-                <a
-                  key={producto.id}
-                  className="tienda-recomendado-tarjeta"
-                  href={`/catalogo?producto=${encodeURIComponent(producto.id)}`}
-                >
-                  <ImagenRecomendada src={producto.imagen} nombre={producto.nombre} />
-                  <span className="tienda-recomendado-info">
-                    <strong>{producto.nombre}</strong>
-                    <small>{moneda.format(producto.precio)}</small>
-                  </span>
-                  <ArrowRight className="tienda-flecha" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          )}
-        </section>
       </div>
 
       <div className="tienda-mascota">
@@ -164,6 +176,51 @@ export default function Inicio({ perfil, obtenerRecomendaciones }) {
           height="1169"
         />
       </div>
+
+      <section className="tienda-recomendaciones" aria-labelledby="titulo-recomendaciones">
+        <div className="tienda-recomendaciones-cabecera">
+          <div>
+            <h2 id="titulo-recomendaciones">Recomendaciones <span>para ti</span></h2>
+            <p>Elegidos según lo que has comprado</p>
+          </div>
+          <a href="/catalogo" draggable={false}>
+            Ver todo <ArrowRight aria-hidden="true" />
+          </a>
+        </div>
+
+        {cargando && <p className="tienda-recomendaciones-estado" role="status">Buscando recomendaciones para ti…</p>}
+
+        {!cargando && error && (
+          <div className="tienda-recomendaciones-estado">
+            <p>No pudimos cargar tus recomendaciones en este momento.</p>
+            <button
+              type="button"
+              className="tienda-recomendaciones-reintentar"
+              onClick={() => setRecargar((n) => n + 1)}
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+
+        {!cargando && !error && recomendaciones.length === 0 && (
+          <p className="tienda-recomendaciones-estado">
+            Agrega productos al carrito o explora el <a href="/catalogo">catálogo</a> para ver sugerencias.
+          </p>
+        )}
+
+        {!cargando && !error && recomendaciones.length > 0 && (
+          <div className="tienda-recomendaciones-grid">
+            {recomendaciones.map((producto) => (
+              <TarjetaRecomendada
+                key={producto.id ?? producto._id}
+                producto={producto}
+                agregarAlCarrito={agregarAlCarrito}
+              />
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }
